@@ -37,6 +37,7 @@ Cardio, sport or cardio machine:
 
 muscles uses only these keys: ${MUSCLES}. Weights: 1 for primary movers, 0.3 to 0.6 for secondary. Cardio: hard-set equivalents per 30 minutes from 0 to 2, leaving out muscles barely loaded.
 Effort: 0 easy, 1 normal (default), 2 all-out.
+PHOTOS: a photo of a cardio machine's display or console may be attached. Read every number on it (time, distance, pace, average watts, level, resistance, incline, speed, strokes or steps per minute, heart rate, calories) and the brand and model printed on the machine. Use them as the facts for that session, together with the text. Prefer the display's time, distance and average watts over guesses. Machine calorie readouts are often too high: use watts and time to check them, and say in the note what the display showed. If the photo shows something else, like a weight stack or a workout log, read what you can. If the photo is unreadable, say so in "unread".
 If a name is unclear or mixed up, like "lateral bench press", choose the most likely real exercise from the equipment and numbers and say so in the note.
 Never invent activities. Casual chat goes in no list.`;
 
@@ -68,7 +69,8 @@ export default async req => {
   let body;
   try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
   const text = String(body.text || "").slice(0, 800);
-  if (!text.trim()) return reply(400, { error: "Empty post" });
+  const image = typeof body.image === "string" && /^[A-Za-z0-9+/=]+$/.test(body.image) && body.image.length < 4000000 ? body.image : null;
+  if (!text.trim() && !image) return reply(400, { error: "Empty post" });
   const kg = Math.min(250, Math.max(30, +body.kg || 75)), cm = Math.min(230, Math.max(120, +body.cm || 178));
   const ask = `Athlete: ${kg} kg, ${cm} cm.\nTheir message:\n"""${text}"""`;
 
@@ -85,7 +87,7 @@ export default async req => {
       if (left < 2500) { errors.push("out of time"); break; }
       const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), Math.min(left, cap));
       try {
-        const req = { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: ask }] }], generationConfig: { temperature: 0.1 } };
+        const req = { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: image ? [{ text: ask + "\nA photo of the machine display is attached." }, { inlineData: { mimeType: "image/jpeg", data: image } }] : [{ text: ask }] }], generationConfig: { temperature: 0.1 } };
         if (search) req.tools = [{ google_search: {} }];
         else req.generationConfig.responseMimeType = "application/json";
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
