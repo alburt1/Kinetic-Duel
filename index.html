@@ -42,7 +42,6 @@ button,input,select{font:inherit;color:inherit}
 .score.a{left:22px}.score.b{right:22px;text-align:right}
 .score .name{font:700 clamp(1rem,2.4vw,1.5rem)/1.2 var(--display);overflow-wrap:anywhere}
 .score .unit{font:400 .7rem/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
-.score .sc{font:600 .8rem/1.4 var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
 .score .pts{font:700 clamp(2.4rem,7.4vw,5.6rem)/.95 var(--display);font-variant-numeric:tabular-nums;transform:perspective(500px) rotateY(16deg);transform-origin:left}
 .score.b .pts{transform:perspective(500px) rotateY(-16deg);transform-origin:right}
 .score.a .pts,.score.a .name{color:var(--ion)}.score.b .pts,.score.b .name{color:var(--plasma)}
@@ -155,8 +154,8 @@ textarea:focus{border-color:var(--me)}
   <section class="arena" aria-label="Head-to-head 3D view of both athletes">
     <canvas id="gl" aria-hidden="true"></canvas>
     <div class="verdict"><p id="verdict"></p><span class="lbl hint">Drag to rotate. Muscles glow as you train them.</span></div>
-    <div class="score a"><span class="name" id="na"></span><span class="pts" id="sa">0</span><span class="unit">kcal burned</span><span class="sc" id="sca"></span></div>
-    <div class="score b"><span class="name" id="nb"></span><span class="pts" id="sb">0</span><span class="unit">kcal burned</span><span class="sc" id="scb"></span></div>
+    <div class="score a"><span class="name" id="na"></span><span class="pts" id="sa">0</span><span class="unit">kcal burned</span></div>
+    <div class="score b"><span class="name" id="nb"></span><span class="pts" id="sb">0</span><span class="unit">kcal burned</span></div>
     <div class="tug"><div class="bar"><span id="tug" style="width:50%"></span></div></div>
   </section>
 
@@ -192,7 +191,7 @@ textarea:focus{border-color:var(--me)}
   </div>
 
   <div class="lower">
-    <section class="panel"><div class="head"><h2>This week</h2><span class="lbl">Winner announced Sunday at 20:00</span></div><div class="wk" id="wk"></div></section>
+    <section class="panel"><div class="head"><h2>This week</h2><span class="lbl">Most calories wins. Announced Sunday 20:00</span></div><div class="wk" id="wk"></div></section>
     <section class="panel"><div class="head"><h2>Weekly titles</h2><button class="ghost" id="pv" type="button">Preview winner screen</button></div><div class="tally" id="tally"></div><ul class="past" id="past"></ul><p class="empty" id="pe" hidden>The first winner is announced on Sunday at 20:00.</p></section>
   </div>
 
@@ -294,7 +293,7 @@ function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
 function parse(s){const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12)}
 function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return iso(d)}
 function monday(s){return addDays(s,-((parse(s).getDay()+6)%7))}
-function blank(){return{kcal:0,min:0,vol:0,hard:0,gain:0,score:0,muscles:{}}}
+function blank(){return{kcal:0,min:0,vol:0,hard:0,gain:0,muscles:{}}}
 
 function analyse(side,list,p,days){
   const pot=p.kg*.0075*((p.cm||178)/178)/4.345*1000, res={}, cum={};
@@ -304,12 +303,11 @@ function analyse(side,list,p,days){
     d.kcal+=r.kcal;d.min+=r.min;d.vol+=r.vol;d.hard+=r.hard;
     for(const m in r.stim){const b=c[m]||0,a=b+r.stim[m];d.gain+=SHARE[m]*(resp(a)-resp(b))*pot*rf;c[m]=a;d.muscles[m]=(d.muscles[m]||0)+r.stim[m]}
   });
-  for(const k in res) res[k].score=5*res[k].kcal/p.kg+200*res[k].gain/pot;
   return res;
 }
 function sumRange(res,keep){
   const o=blank();
-  for(const k in res) if(keep(k)){const d=res[k];["kcal","min","vol","hard","gain","score"].forEach(f=>o[f]+=d[f]);for(const m in d.muscles)o.muscles[m]=(o.muscles[m]||0)+d.muscles[m]}
+  for(const k in res) if(keep(k)){const d=res[k];["kcal","min","vol","hard","gain"].forEach(f=>o[f]+=d[f]);for(const m in d.muscles)o.muscles[m]=(o.muscles[m]||0)+d.muscles[m]}
   return o;
 }
 
@@ -461,20 +459,23 @@ function chip(e,p){
 function iso8601Week(s){const d=parse(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
 function weekResult(w){
   const pa=S.players.a,pb=S.players.b,keep=k=>monday(k)===w,A=sumRange(analyse("a",S.entries,pa,S.days),keep),B=sumRange(analyse("b",S.entries,pb,S.days),keep);
-  const sa=Math.round(A.score),sb=Math.round(B.score);if(!(sa+sb))return null;
-  return{monday:w,names:{a:pa.name,b:pb.name},a:{...A,score:sa},b:{...B,score:sb},winner:sa===sb?null:sa>sb?"a":"b",at:Date.now()};
+  const ka=Math.round(A.kcal),kb=Math.round(B.kcal);if(!(ka+kb))return null;
+  return{monday:w,names:{a:pa.name,b:pb.name},a:{...A,kcal:ka},b:{...B,kcal:kb},winner:ka===kb?null:ka>kb?"a":"b",at:Date.now()};
 }
+/* The winner is whoever burned the most calories, also for weeks saved before the score was dropped. */
+function winnerOf(r){const a=Math.round(r.a.kcal||0),b=Math.round(r.b.kcal||0);return a===b?null:a>b?"a":"b"}
+const kc=x=>Math.round(x||0).toLocaleString("en-US");
 let finOpen=null;
 function openWinner(r,preview){
-  const f=$("fin"),win=r.winner,nm=r.names,col=win==="a"?"ion":win==="b"?"plasma":"text";
+  const f=$("fin"),win=winnerOf(r),nm=r.names,col=win==="a"?"ion":win==="b"?"plasma":"text";
   f.style.setProperty("--win",`var(--${col})`);
   const o={day:"numeric",month:"short"};
   $("fin-w").textContent=`Week ${iso8601Week(r.monday)}, ${parse(r.monday).toLocaleDateString("en-GB",o)} to ${parse(addDays(r.monday,6)).toLocaleDateString("en-GB",o)}`;
   $("fin-n").textContent=win?nm[win]:"Draw";
   $("fin-s").textContent=preview?"Preview of the week so far. The real result goes out Sunday at 20:00.":win?"Winner of the week":"Nobody takes the title this week";
-  $("fin-a").textContent=`${nm.a} ${r.a.score}`;$("fin-b").textContent=`${r.b.score} ${nm.b}`;
+  $("fin-a").textContent=`${nm.a} ${kc(r.a.kcal)} kcal`;$("fin-b").textContent=`${kc(r.b.kcal)} kcal ${nm.b}`;
   const cat=(t,k,u,d)=>{const w=r.a[k]===r.b[k]?null:r.a[k]>r.b[k]?"a":"b";return`<div><span class="lbl">${t}</span><b style="color:var(--${w==="a"?"ion":w==="b"?"plasma":"text"})">${w?esc(nm[w]):"Even"}</b><small>${fmt(r.a[k],d)} vs ${fmt(r.b[k],d)} ${u}</small></div>`};
-  $("fin-c").innerHTML=cat("Burned","kcal","kcal",0)+cat("Built","gain","g",1)+cat("Hard sets","hard","",1);
+  $("fin-c").innerHTML=cat("Active time","min","min",0)+cat("Est. muscle","gain","g",1)+cat("Hard sets","hard","",1);
   f.hidden=false;finOpen={r,preview};
   $("fin-stage").appendChild($("gl"));
   Arena.finale(win||"tie");Arena.update(r.a,r.b);
@@ -489,10 +490,10 @@ function closeWinner(){
 }
 function renderWinners(){
   const list=Object.values(S.weeks).sort((x,y)=>x.monday<y.monday?1:-1);
-  const c=s=>list.filter(r=>r.winner===s).length;
+  const c=s=>list.filter(r=>winnerOf(r)===s).length;
   $("tally").textContent=`${S.players.a.name} ${c("a")} : ${c("b")} ${S.players.b.name}`;
   $("pe").hidden=!!list.length;
-  $("past").innerHTML=list.map(r=>`<li><button data-w="${esc(r.monday)}"><span>Week ${iso8601Week(r.monday)}: <strong>${esc(r.winner?r.names[r.winner]:"Draw")}</strong></span><span>${r.a.score} : ${r.b.score}</span></button></li>`).join("");
+  $("past").innerHTML=list.map(r=>`<li><button data-w="${esc(r.monday)}"><span>Week ${iso8601Week(r.monday)}: <strong>${esc(winnerOf(r)?r.names[winnerOf(r)]:"Draw")}</strong></span><span>${kc(r.a.kcal)} : ${kc(r.b.kcal)} kcal</span></button></li>`).join("");
 }
 const loaded=new Set(),tried=new Set();
 function settle(){
@@ -524,25 +525,23 @@ function hint(){
 }
 function render(){
   const {a:pa,b:pb}=S.players, ra=analyse("a",S.entries,pa,S.days), rb=analyse("b",S.entries,pb,S.days), keep=keepFn(), A=sumRange(ra,keep), B=sumRange(rb,keep);
-  const sa=Math.round(A.score),sb=Math.round(B.score),tot=sa+sb;
-  $("na").textContent=pa.name;$("nb").textContent=pb.name;$("sa").textContent=Math.round(A.kcal).toLocaleString("en-US");$("sb").textContent=Math.round(B.kcal).toLocaleString("en-US");$("sca").textContent="Score "+sa;$("scb").textContent="Score "+sb;
+  const sa=Math.round(A.kcal),sb=Math.round(B.kcal),tot=sa+sb;
+  $("na").textContent=pa.name;$("nb").textContent=pb.name;$("sa").textContent=kc(sa);$("sb").textContent=kc(sb);
   $("tug").style.width=(tot?sa/tot*100:50)+"%";
   $("dl").textContent=rangeLabel();$("scope").textContent=rangeLabel();
   const off=S.period==="all";$("prev").disabled=off;$("next").disabled=off;$("prev").style.opacity=$("next").style.opacity=off?.35:1;
   let v;
-  if(!tot)v="Nothing scored yet. Post what you did to light up the arena.";
+  if(!tot)v="No calories burned yet. Post what you did to light up the arena.";
   else if(sa===sb)v="Dead level.";
-  else{const l=sa>sb?pa:pb,o=sa>sb?pb:pa,LA=sa>sb?A:B,OA=sa>sb?B:A;
-    v=`${l.name} leads by ${Math.abs(sa-sb)}.`;
-    if(OA.kcal>LA.kcal)v+=` ${o.name} burned more, but ${l.name} built more.`;
-    else if(OA.gain>LA.gain)v+=` ${o.name} built more, but ${l.name} burned more.`;
+  else{const l=sa>sb?pa:pb;
+    v=`${l.name} leads by ${kc(Math.abs(sa-sb))} kcal.`;
   }
   $("verdict").textContent=v;
   $("vs").innerHTML=vsRow("Active kcal",A.kcal,B.kcal,x=>fmt(x))+vsRow("Est. muscle",A.gain,B.gain,x=>fmt(x,1)+" g")+vsRow("Hard sets",A.hard,B.hard,x=>fmt(x,1))+vsRow("Volume",A.vol,B.vol,x=>x>=1000?fmt(x/1000,1)+" t":fmt(x)+" kg")+vsRow("Active time",A.min,B.min,x=>fmt(x)+" min");
   $("ms").innerHTML=Object.keys(SHARE).map(m=>vsRow(LABEL[m],A.muscles[m]||0,B.muscles[m]||0,x=>fmt(x,1))).join("");
   // Week chart
-  const w=monday(S.date),ks=[...Array(7)].map((_,i)=>addDays(w,i)),vals=ks.map(k=>[(ra[k]||{}).score||0,(rb[k]||{}).score||0]),top=Math.max(1,...vals.flat());
-  $("wk").innerHTML=ks.map((k,i)=>`<button data-d="${k}" class="${k===S.date?"on":""}" aria-label="${k}: ${Math.round(vals[i][0])} versus ${Math.round(vals[i][1])}"><div class="plot"><i class="a" style="height:${vals[i][0]/top*100}%"></i><i class="b" style="height:${vals[i][1]/top*100}%"></i></div><span class="lbl" style="text-align:center">${parse(k).toLocaleDateString("en-GB",{weekday:"short"})}</span></button>`).join("");
+  const w=monday(S.date),ks=[...Array(7)].map((_,i)=>addDays(w,i)),vals=ks.map(k=>[(ra[k]||{}).kcal||0,(rb[k]||{}).kcal||0]),top=Math.max(1,...vals.flat());
+  $("wk").innerHTML=ks.map((k,i)=>`<button data-d="${k}" class="${k===S.date?"on":""}" aria-label="${k}: ${kc(vals[i][0])} versus ${kc(vals[i][1])} kcal"><div class="plot"><i class="a" style="height:${vals[i][0]/top*100}%"></i><i class="b" style="height:${vals[i][1]/top*100}%"></i></div><span class="lbl" style="text-align:center">${parse(k).toLocaleDateString("en-GB",{weekday:"short"})}</span></button>`).join("");
   // Feed
   const items=S.posts.filter(p=>keep(p.date)).sort((x,y)=>(y.at||0)-(x.at||0));
   const mine=S.posts.filter(p=>p.side===S.me&&p.reader!=="ai").length;
