@@ -231,7 +231,9 @@ textarea:focus{border-color:var(--me)}
 /* ---------- Model ---------- */
 const SHARE={chest:.09,back:.17,shoulders:.08,biceps:.04,triceps:.06,core:.08,glutes:.14,quads:.2,hams:.09,calves:.05};
 const LABEL={chest:"Chest",back:"Back",shoulders:"Shoulders",biceps:"Biceps",triceps:"Triceps",core:"Core",glutes:"Glutes",quads:"Quads",hams:"Hamstrings",calves:"Calves"};
-const EFF=[.5,.8,1], LIFT_MET=[3.5,5,6], MIN_PER_SET=2.5;
+const EFF=[.5,.8,1], LIFT_MET=[3.5,5,6], SEC_PER_REP=12;
+/* Calories, in order of trust: the number on the machine's display or in the post, then measured watts, then the activity's MET.
+   Weights count every rep (12 s per rep including rest), so more reps always means more calories. */
 const LIFTS={
  "Bench press":{chest:1,triceps:.5,shoulders:.5},"Incline dumbbell press":{chest:1,shoulders:.6,triceps:.4},
  "Push-ups":{chest:1,triceps:.5,core:.2,bw:.65},"Dips":{chest:.8,triceps:1,shoulders:.3,bw:1},
@@ -270,16 +272,17 @@ function calcEntry(e,p){
   if(e.kind==="lift"){
     const d=e.muscles||LIFTS[e.act]; if(!d) return out;
     const bw=e.muscles?(e.bw||0):(d.bw||0),fx=loadEffect(e,bw,p);
-    out.min=e.sets*MIN_PER_SET;
-    out.kcal=(LIFT_MET[e.effort]-1)*p.kg*out.min/60*fx.burn;
+    out.min=e.secs?e.secs*2/60:e.sets*e.reps*SEC_PER_REP/60;
+    const moved=(+e.load||0)+bw*p.kg,heavy=clamp(.85+.4*moved/p.kg,.85,1.35);
+    out.kcal=e.kcal||LIFT_MET[e.effort]*p.kg*out.min/60*heavy;
     out.vol=e.sets*e.reps*((+e.load||0)+bw*p.kg);
     const repF=e.reps>=5&&e.reps<=30?1:.7;
     out.hard=e.sets*f*repF*fx.stim;
     for(const m in SHARE) if(d[m]) out.stim[m]=out.hard*d[m];
   }else{
-    const base=CARDIO[e.act],met=e.met||(base&&base.met[e.effort]),d=e.muscles||base; if(!met) return out;
+    const base=CARDIO[e.act],met=e.met||(base&&base.met[e.effort])||6,d=e.muscles||base;
     out.min=e.min;
-    out.kcal=e.watts?e.watts*4/60*e.min:(met-1)*p.kg*e.min/60;
+    out.kcal=e.kcal||(e.watts?(4*e.watts+300)/60*e.min:met*p.kg*e.min/60);
     if(d) for(const m in SHARE) if(d[m]) out.stim[m]=d[m]*f*e.min/30;
   }
   return out;
@@ -336,6 +339,8 @@ function readLocal(text){
     const l=c.toLowerCase();let m;
     if(/protein|eiwit/.test(l)&&(m=l.match(/\d+/))){recovery.protein=+m[0];return}
     if(/sle?pt|sleep|slaap|geslapen/.test(l)&&(m=l.match(/\d+(?:[.,]\d+)?/))){recovery.sleep=dec(m[0]);return}
+    const cal=l.match(/(\d+(?:[.,]\d+)?)\s*(?:kcal|cal\b|calories|calorie[eë]n|calorieen)/);
+    if(cal&&!ALIAS.find(a=>a[0].test(l))){const last=items[items.length-1];if(last)last.kcal=Math.round(dec(cal[1]));else unread.push(c);return}
     const hit=ALIAS.find(a=>a[0].test(l)),kg=l.match(KG);
     if(!hit){const last=items[items.length-1];if(kg&&last&&last.kind==="lift"&&!last.load)last.load=dec(kg[1]||kg[2]);else unread.push(c);return}
     const act=hit[1],effort=/all.?out|\bmax|\bhard|zwaar|intens|sprint/.test(l)?2:/easy|light|rustig|licht|chill/.test(l)?0:1;
@@ -354,7 +359,7 @@ function readLocal(text){
       if(!min&&/half (an )?(hour|uur)/.test(l))min=30;
       if(!min&&/\b(an?|een|one) (hour|uur)\b/.test(l))min=60;
       if(!min&&(m=l.match(/(\d+(?:[.,]\d+)?)\s*km/))&&KM_MIN[act])min=Math.round(dec(m[1])*KM_MIN[act]);
-      items.push({kind:"cardio",act,min:min||30,effort});
+      items.push({kind:"cardio",act,min:min||30,effort,...(cal?{kcal:Math.round(dec(cal[1]))}:{})});
     }
   });
   return{items,recovery,unread};
@@ -373,6 +378,8 @@ function cleanAI(o){
       const e={kind:"lift",act,sets:num(i.sets,1,50,3),reps:num(i.reps,1,200,10),load:num(i.load,0,1000,0),effort};
       if(muscles){e.muscles=muscles;e.bw=num(i.bw,0,1,0)}
       if(num(i.std,.05,4,0))e.std=num(i.std,.05,4,0);
+      if(num(i.secs,1,7200,0))e.secs=num(i.secs,1,7200,0);
+      if(num(i.kcal,1,5000,0))e.kcal=Math.round(num(i.kcal,1,5000,0));
       if(i.note)e.note=String(i.note).slice(0,120);
       return e;
     }
@@ -383,6 +390,7 @@ function cleanAI(o){
       if(i.machine)e.machine=String(i.machine).slice(0,60);
       if(i.level!=null&&i.level!=="")e.level=String(i.level).slice(0,24);
       if(num(i.watts,10,1500,0))e.watts=Math.round(num(i.watts,10,1500,0));
+      if(num(i.kcal,1,5000,0))e.kcal=Math.round(num(i.kcal,1,5000,0));
       if(i.note)e.note=String(i.note).slice(0,120);
       return e;
     }
@@ -398,7 +406,7 @@ let photo=null;
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("bad image"))};im.src=u})}
 $("pic").addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{photo={ai:await shrink(f,1600,.85),keep:await shrink(f,640,.7)};
+  try{photo={ai:await shrink(f,1600,.85),keep:await shrink(f,1024,.75)};
     $("pics").hidden=false;$("pics").innerHTML=`<img src="${photo.keep}" alt="Photo of the machine display"><button type="button" id="unpic">Remove photo</button>`;
     $("read").textContent="The AI will read the numbers on the display.";
   }catch(x){toast("That photo couldn't be opened. Try a JPG or PNG.")}
@@ -454,7 +462,7 @@ function setPressed(box,attr,val){box.querySelectorAll("button").forEach(b=>b.se
 function chip(e,p){
   const r=calcEntry(e,p),d=e.kind==="lift"?`${e.sets}x${e.reps}${+e.load?" "+e.load+"kg":""}`:`${e.min} min`;
   const mach=e.kind==="cardio"&&(e.machine||e.level||e.watts)?` (${[e.machine,e.level!=null?"level "+e.level:"",e.watts?"≈"+e.watts+" W":""].filter(Boolean).join(", ")})`:"";
-  return`<span class="chip">${esc(e.act)}${esc(mach)} ${esc(d)} · ${fmt(r.kcal)} kcal</span>`;
+  return`<span class="chip">${esc(e.act)}${esc(mach)} ${esc(d)} · ${fmt(r.kcal)} kcal${e.kcal?" (as shown)":""}</span>`;
 }
 function iso8601Week(s){const d=parse(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
 function weekResult(w){
@@ -544,8 +552,8 @@ function render(){
   $("wk").innerHTML=ks.map((k,i)=>`<button data-d="${k}" class="${k===S.date?"on":""}" aria-label="${k}: ${kc(vals[i][0])} versus ${kc(vals[i][1])} kcal"><div class="plot"><i class="a" style="height:${vals[i][0]/top*100}%"></i><i class="b" style="height:${vals[i][1]/top*100}%"></i></div><span class="lbl" style="text-align:center">${parse(k).toLocaleDateString("en-GB",{weekday:"short"})}</span></button>`).join("");
   // Feed
   const items=S.posts.filter(p=>keep(p.date)).sort((x,y)=>(y.at||0)-(x.at||0));
-  const mine=S.posts.filter(p=>p.side===S.me&&p.reader!=="ai").length;
-  $("rrall").hidden=!mine;if(!$("rrall").disabled)$("rrall").textContent=`Re-read my ${mine} older post${mine===1?"":"s"} with the AI`;
+  const wk0=monday(today),mine=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===wk0&&(p.v||0)<2))).length;
+  $("rrall").hidden=!mine;if(!$("rrall").disabled)$("rrall").textContent=`Recalculate my ${mine} post${mine===1?"":"s"} with the fixed calories`;
   $("fc").textContent=S.period==="day"&&S.date===today?"Clears at midnight":items.length+(items.length===1?" post":" posts");
   $("fe").hidden=!!items.length;$("fe").textContent=S.date===today&&S.period==="day"?"Nobody has posted today. Go first.":"No posts for this period.";
   $("feed").innerHTML=items.slice(0,80).map(p=>{
@@ -556,6 +564,7 @@ function render(){
     const own=p.side===S.me,old=p.reader!=="ai";
     const notes=p.reader==="ai"?(p.items||[]).filter(e=>e.note).map(e=>`<small class="note">${esc(e.act)}: ${esc(e.note)}</small>`).join(""):"";
     if(old)chips.push(`<span class="chip miss">Read by the simple reader, so the numbers may be off.</span>`);
+    if(own&&!old)chips.push(`<button class="ghost reread" type="button" data-rr="${esc(p.id)}" ${rereading.has(p.id)?"disabled":""}>${rereading.has(p.id)?"Reading…":"Re-read"}</button>`);
     if(old&&own)chips.push(`<button class="ghost reread" type="button" data-rr="${esc(p.id)}" ${rereading.has(p.id)?"disabled":""}>${rereading.has(p.id)?"Reading…":"Re-read with AI"}</button>`);
     if(p.searched)chips.push(`<span class="chip">Checked online</span>`);
     chips.push(notes);
@@ -590,7 +599,7 @@ $("f").addEventListener("submit",async ev=>{
     const read=await understand(text,false,photo&&photo.ai);
     if(!read){toast("The AI couldn't read the photo right now ("+aiWhy+"). Your post wasn't saved, so try again in a minute.")}
     else{
-      const doc={side:S.me,date:today,at:Date.now(),text:text||"Photo of the display",...read};
+      const doc={side:S.me,date:today,at:Date.now(),text:text||"Photo of the display",...read,v:2};
       if(photo)doc.photo=photo.keep;
       await db.doc("athletes/"+S.uid).collection("posts").add(doc);
       $("txt").value="";photo=null;$("pics").hidden=true;$("pics").innerHTML="";S.date=today;S.period="day";render();
@@ -615,7 +624,7 @@ async function reread(id){
   rereading.add(id);render();
   const r=await understand(p.text,true,p.photo);
   let ok=false;
-  if(r&&r.reader==="ai"){try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items:r.items,recovery:r.recovery,unread:r.unread,reader:"ai",searched:r.searched});ok=true}catch(x){writeErr(x)}}
+  if(r&&r.reader==="ai"){try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items:r.items,recovery:r.recovery,unread:r.unread,reader:"ai",searched:r.searched,v:2});ok=true}catch(x){writeErr(x)}}
   rereading.delete(id);render();return ok;
 }
 $("feed").addEventListener("click",async e=>{
@@ -623,7 +632,7 @@ $("feed").addEventListener("click",async e=>{
   toast(await reread(b.dataset.rr)?"Re-read by the AI":"The AI couldn't read it right now ("+aiWhy+"). Try again in a minute.");
 });
 $("rrall").onclick=async()=>{
-  const todo=S.posts.filter(p=>p.side===S.me&&p.reader!=="ai").map(p=>p.id);
+  const thisWeek=monday(today),todo=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===thisWeek&&(p.v||0)<2))).map(p=>p.id);
   let done=0;$("rrall").disabled=true;
   for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++}
   $("rrall").disabled=false;toast(done===todo.length?(done===1?"Post re-read by the AI":`All ${done} posts re-read by the AI`):`${done} of ${todo.length} re-read. Try the rest again later.`);render();

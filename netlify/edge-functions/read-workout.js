@@ -20,24 +20,25 @@ Work like this:
 JSON: {"items":[...],"protein":grams or null,"sleep":hours or null,"unread":[phrases about training you could not score]}
 
 Weights or bodyweight exercise:
-{"kind":"lift","act":short English exercise name,"sets":n,"reps":n,"load":kg,"bw":n,"std":n,"effort":0|1|2,"muscles":{...},"note":"max 90 characters on how you read it"}
+{"kind":"lift","act":short English exercise name,"sets":n,"reps":n,"load":kg,"bw":n,"std":n,"effort":0|1|2,"secs":seconds or null,"kcal":calories or null,"muscles":{...},"note":"max 90 characters on how you read it"}
 - load is the TOTAL external weight per rep. A barbell number is the full bar weight.
 - DUMBBELLS: a dumbbell weight is always the weight of ONE dumbbell with one dumbbell in each hand, so load = 2 x the number ("lateral raise 8kg dumbbells" = 16, "2 dumbbells of 4kg" = 8). Only use the single number if the message says one dumbbell, one arm, single arm or goblet.
 - Kettlebells and cables: the number as written unless two are mentioned. Weight-stack machines: the stack number as written.
 - bw is the fraction of bodyweight moved (pull-up 1, push-up 0.65, dip 1, machine or dumbbell lift 0).
 - std is a realistic one-rep max for a trained intermediate lifter on this exact exercise, as a fraction of bodyweight, counting load the same way (bench press 1.0, squat 1.4, dumbbell lateral raise with both dumbbells 0.3).
-- Reps without a set count means 1 set. Neither given means 3 sets of 10. Split very high rep totals into sets of about 15.
-- TIMED HOLDS (plank, side plank, wall sit, dead hang, L-sit, hollow hold): kind "lift", reps = seconds held / 3 (minimum 1), sets = number of holds (1 if not stated), bw = fraction of bodyweight supported (plank 0.65, side plank 0.6, wall sit 0.6, dead hang 1). Side plank on both sides = 2 sets per round.
+- sets x reps must equal the total number of reps done. A bare number next to an exercise or machine ("50 on the ab machine", "ab generator 60") is the total reps: 1 set of that many reps. Neither given means 3 sets of 10.
+- TIMED HOLDS (plank, side plank, wall sit, dead hang, L-sit, hollow hold): kind "lift", secs = total seconds held over all holds, reps = seconds per hold / 3 (minimum 1), sets = number of holds (1 if not stated), bw = fraction of bodyweight supported (plank 0.65, side plank 0.6, wall sit 0.6, dead hang 1). Side plank on both sides = 2 sets per round.
 
 Cardio, sport or cardio machine:
-{"kind":"cardio","act":short English name,"min":minutes,"met":n,"effort":0|1|2,"machine":"brand and model" or null,"level":"setting as written" or null,"watts":average watts or null,"muscles":{...},"note":"max 90 characters on how you read it"}
+{"kind":"cardio","act":short English name,"min":minutes,"met":n,"effort":0|1|2,"machine":"brand and model" or null,"level":"setting as written" or null,"watts":average watts or null,"kcal":calories or null,"muscles":{...},"note":"max 90 characters on how you read it"}
 - met is the Compendium MET value for this activity at this intensity.
 - When a machine and level, damper, incline or speed are given, look up that machine, estimate the average power in watts at that setting for this person, and pick a met that matches.
 - Convert distance to a realistic duration when no time is given.
 
 muscles uses only these keys: ${MUSCLES}. Weights: 1 for primary movers, 0.3 to 0.6 for secondary. Cardio: hard-set equivalents per 30 minutes from 0 to 2, leaving out muscles barely loaded.
-Effort: 0 easy, 1 normal (default), 2 all-out.
-PHOTOS: a photo of a cardio machine's display or console may be attached. Read every number on it (time, distance, pace, average watts, level, resistance, incline, speed, strokes or steps per minute, heart rate, calories) and the brand and model printed on the machine. Use them as the facts for that session, together with the text. Prefer the display's time, distance and average watts over guesses. Machine calorie readouts are often too high: use watts and time to check them, and say in the note what the display showed. If the photo shows something else, like a weight stack or a workout log, read what you can. If the photo is unreadable, say so in "unread".
+CALORIES: when the message or a photo states the calories burned for an activity ("350 kcal", "cal 412" on a display, "burned 300"), put that exact number in that item's kcal. Never change, round or second-guess a stated number. Otherwise set kcal to null and the app calculates it.
+Effort: 0 easy, 1 normal (default), 2 all-out. Only use 0 or 2 when the message clearly says so.
+PHOTOS: a photo of a cardio machine's display or console may be attached. Read every number on it (time, distance, pace, average watts, level, resistance, incline, speed, strokes or steps per minute, heart rate, calories) and the brand and model printed on the machine. Use them as the facts for that session, together with the text. Prefer the display's time, distance and average watts over guesses. Copy the display's calories exactly into kcal, and say in the note what the display showed. If the photo shows something else, like a weight stack or a workout log, read what you can. If the photo is unreadable, say so in "unread".
 If a name is unclear or mixed up, like "lateral bench press", choose the most likely real exercise from the equipment and numbers and say so in the note.
 Never invent activities. Casual chat goes in no list.`;
 
@@ -87,7 +88,7 @@ export default async req => {
       if (left < 2500) { errors.push("out of time"); break; }
       const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), Math.min(left, cap));
       try {
-        const req = { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: image ? [{ text: ask + "\nA photo of the machine display is attached." }, { inlineData: { mimeType: "image/jpeg", data: image } }] : [{ text: ask }] }], generationConfig: { temperature: 0.1 } };
+        const req = { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: image ? [{ text: ask + "\nA photo of the machine display is attached." }, { inlineData: { mimeType: "image/jpeg", data: image } }] : [{ text: ask }] }], generationConfig: { temperature: 0 } };
         if (search) req.tools = [{ google_search: {} }];
         else req.generationConfig.responseMimeType = "application/json";
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
