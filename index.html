@@ -104,6 +104,9 @@ textarea:focus{border-color:var(--me)}
 .post p{margin:2px 0 0;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font:400 .7rem/1.4 var(--mono);padding:4px 8px;background:var(--deck-2);border:1px solid var(--line)}
+.chip.fix{color:var(--text);cursor:pointer;text-align:left;min-height:32px}
+.chip.fix span{color:var(--dim)}
+.edit{width:100%;display:grid;gap:10px;padding:12px;border:1px solid var(--me);background:var(--void)}
 .note{display:block;width:100%;color:var(--dim);font-size:.8rem;line-height:1.35}
 .reread{min-height:34px;padding:4px 10px;font-size:.82rem}
 #rrall{justify-self:start}
@@ -459,10 +462,18 @@ function vsRow(label,a,b,fn,invertNone){
   return `<div class="vr"><span class="n ${a>=b&&a>0?"win":"lose"}">${fn(a)}</span><div class="track l"><i style="width:${a/mx*100}%"></i></div><span class="t">${label}</span><div class="track r"><i style="width:${b/mx*100}%"></i></div><span class="n r ${b>=a&&b>0?"win":"lose"}">${fn(b)}</span></div>`;
 }
 function setPressed(box,attr,val){box.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[attr]===val))}
-function chip(e,p){
+let editing=null;
+function editor(id,i,e){
+  const n=(k,l,v,st)=>`<label class="field"><span class="lbl">${l}</span><input id="ed-${k}" type="number" inputmode="decimal" min="0" step="${st}" value="${v??""}"></label>`;
+  const f=e.kind==="lift"?n("sets","Sets",e.sets,1)+n("reps","Reps per set",e.reps,1)+n("load","Weight (kg)",e.load||0,.5):n("min","Minutes",e.min,1);
+  return`<form class="edit" data-ef="${esc(id)}:${i}"><b>${esc(e.act)}</b><div class="grid">${f}${n("kcal","Calories (empty = calculate)",e.kcal,1)}</div><div class="send"><button class="go" type="submit">Save</button><button class="ghost" type="button" data-ec="1">Cancel</button></div></form>`;
+}
+function chip(e,p,id,i,own){
+  if(own&&editing===id+":"+i)return editor(id,i,e);
   const r=calcEntry(e,p),d=e.kind==="lift"?`${e.sets}x${e.reps}${+e.load?" "+e.load+"kg":""}`:`${e.min} min`;
   const mach=e.kind==="cardio"&&(e.machine||e.level||e.watts)?` (${[e.machine,e.level!=null?"level "+e.level:"",e.watts?"≈"+e.watts+" W":""].filter(Boolean).join(", ")})`:"";
-  return`<span class="chip">${esc(e.act)}${esc(mach)} ${esc(d)} · ${fmt(r.kcal)} kcal${e.kcal?" (as shown)":""}</span>`;
+  const txt=`${esc(e.act)}${esc(mach)} ${esc(d)} · ${fmt(r.kcal)} kcal${e.fixed?" (set by you)":e.kcal?" (as shown)":""}`;
+  return own?`<button type="button" class="chip fix" data-ed="${esc(id)}:${i}" aria-label="Correct ${esc(e.act)}">${txt} <span aria-hidden="true">✎</span></button>`:`<span class="chip">${txt}</span>`;
 }
 function iso8601Week(s){const d=parse(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
 function weekResult(w){
@@ -557,7 +568,7 @@ function render(){
   $("fc").textContent=S.period==="day"&&S.date===today?"Clears at midnight":items.length+(items.length===1?" post":" posts");
   $("fe").hidden=!!items.length;$("fe").textContent=S.date===today&&S.period==="day"?"Nobody has posted today. Go first.":"No posts for this period.";
   $("feed").innerHTML=items.slice(0,80).map(p=>{
-    const pl=S.players[p.side],r=p.recovery||{},tm=new Date(p.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),chips=(p.items||[]).map(e=>chip(e,pl));
+    const pl=S.players[p.side],r=p.recovery||{},tm=new Date(p.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),chips=(p.items||[]).map((e,i)=>chip(e,pl,p.id,i,p.side===S.me));
     if(r.protein!=null)chips.push(`<span class="chip">${esc(r.protein)} g protein</span>`);
     if(r.sleep!=null)chips.push(`<span class="chip">${esc(r.sleep)} h sleep</span>`);
     (p.unread||[]).forEach(u=>chips.push(`<span class="chip miss">Not counted: ${esc(u)}</span>`));
@@ -627,6 +638,20 @@ async function reread(id){
   if(r&&r.reader==="ai"){try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items:r.items,recovery:r.recovery,unread:r.unread,reader:"ai",searched:r.searched,v:2});ok=true}catch(x){writeErr(x)}}
   rereading.delete(id);render();return ok;
 }
+$("feed").addEventListener("click",e=>{
+  const ed=e.target.closest("[data-ed]");if(ed){editing=ed.dataset.ed;render();const x=document.querySelector(".edit input");if(x)x.focus();return}
+  if(e.target.closest("[data-ec]")){editing=null;render()}
+});
+$("feed").addEventListener("submit",async e=>{
+  const f=e.target.closest("[data-ef]");if(!f)return;e.preventDefault();
+  const [id,i]=f.dataset.ef.split(":"),p=S.posts.find(x=>x.id===id);if(!p||p.side!==S.me)return;
+  const v=k=>{const el=document.getElementById("ed-"+k);return el&&el.value!==""?+el.value:null};
+  const items=(p.items||[]).map(x=>({...x})),it=items[+i];if(!it)return;
+  if(it.kind==="lift"){if(v("sets")>0)it.sets=Math.round(v("sets"));if(v("reps")>0)it.reps=Math.round(v("reps"));if(v("load")!=null)it.load=v("load");delete it.secs}
+  else if(v("min")>0)it.min=v("min");
+  const kc=v("kcal");if(kc>0){it.kcal=Math.round(kc);it.fixed=true}else{delete it.kcal;delete it.fixed}
+  try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items,v:2});editing=null;toast("Corrected")}catch(x){writeErr(x)}
+});
 $("feed").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rr]");if(!b)return;
   toast(await reread(b.dataset.rr)?"Re-read by the AI":"The AI couldn't read it right now ("+aiWhy+"). Try again in a minute.");
