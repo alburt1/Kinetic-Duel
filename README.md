@@ -40,3 +40,8 @@ Posts are read by Gemini through `netlify/functions/read-workout.mjs`. Add a fre
 
 ## AI reader with web lookup
 Posts are read by `netlify/edge-functions/read-workout.js` at `/api/read-workout`. It can wait up to 40 seconds, so the AI can search the web (exercise names, gym machine brands and levels, MET values). If it fails, the page falls back to `netlify/functions/read-workout.mjs`, then to the simple built-in reader. Posts read by the simple reader get a **Re-read with AI** button.
+
+## Records, streaks, trash talk, notifications and the coach
+- **Database rules:** after updating, paste `firestore.rules` into Firebase > Firestore > Rules and publish. Reactions, comments, notifications and coach reports need the new rules.
+- **Notifications:** web push via `sw.js` and `netlify/functions/notify.mjs` (`/api/notify`). Netlify needs the environment variable `VAPID_PRIVATE_KEY` (Functions scope). Each player taps **Turn on notifications** under Athletes. On iPhone, add the site to the Home Screen first. In Brave, turn on "Use Google services for push messaging".
+- **Coach:** `netlify/edge-functions/coach.js` (`/api/coach`) writes the weekly report on the winner screen, saved per week in `coach/`.

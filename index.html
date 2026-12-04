@@ -7,6 +7,9 @@
 </head>
 <body>
 <title>Kinetic Duel</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0a0e24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Instrument+Sans:wght@400;600&family=Martian+Mono:wght@400;600&display=swap">
 <style>
@@ -41,6 +44,33 @@ button,input,select{font:inherit;color:inherit}
 .score{position:absolute;bottom:62px;display:grid;gap:0;pointer-events:none;max-width:44%;min-width:0}
 .score.a{left:22px}.score.b{right:22px;text-align:right}
 .score .name{font:700 clamp(1rem,2.4vw,1.5rem)/1.2 var(--display);overflow-wrap:anywhere}
+.score .streak{font:600 .78rem/1.4 var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
+.score .streak.risk{color:var(--dim)}
+.score .skip{font:400 .68rem/1.35 var(--mono);color:var(--dim);max-width:24ch}
+.score.b .skip{margin-left:auto}
+.recs{display:grid;gap:0}
+.talk{display:grid;gap:6px;margin-top:8px}
+.reacts{display:flex;flex-wrap:wrap;gap:6px}
+.reacts button{background:var(--deck-2);border:1px solid var(--line);min-height:34px;padding:2px 9px;cursor:pointer;font-size:.95rem;color:var(--text);font-variant-numeric:tabular-nums}
+.reacts button[aria-pressed=true]{border-color:var(--me);background:var(--void)}
+.reacts button small{font:400 .72rem var(--mono);color:var(--dim);margin-left:3px}
+.cmt{font-size:.88rem;overflow-wrap:anywhere}.cmt b{font-family:var(--display)}.cmt.a b{color:var(--ion)}.cmt.b b{color:var(--plasma)}
+.cmt button{background:none;border:0;color:var(--dim);cursor:pointer;min-height:28px}
+.say{display:flex;gap:6px}.say input{min-height:38px;font-size:16px;padding:6px 9px}.say button{min-height:38px;padding:4px 12px}
+.notif{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.notif .lbl{text-transform:none;letter-spacing:0;flex:1 1 220px}
+.coach{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.coach .hl{font:600 1.02rem/1.35 var(--display)}
+.coach .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.coach .who div{font-size:.86rem;line-height:1.45;display:grid;gap:4px}
+.coach .who b{font-family:var(--display)}
+@media(max-width:520px){.coach .who{grid-template-columns:minmax(0,1fr)}}
+.rec{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rec small{display:block;color:var(--dim);font-size:.78rem}
+.rec .v{font:600 .85rem var(--mono);color:var(--dim)}.rec .v.top{color:var(--text)}
+.rec .v.top.a{color:var(--ion)}.rec .v.top.b{color:var(--plasma)}
+.rec .v.r{text-align:right}
+.recpop{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:25;width:min(440px,calc(100vw - 32px));background:var(--deck);border:2px solid var(--me);padding:14px 16px;display:grid;gap:4px;font:600 1rem/1.35 var(--display);animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:translate(-50%,-30px) scale(.9);opacity:0}}
 .score .unit{font:400 .7rem/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
 .score .pts{font:700 clamp(2.4rem,7.4vw,5.6rem)/.95 var(--display);font-variant-numeric:tabular-nums;transform:perspective(500px) rotateY(16deg);transform-origin:left}
 .score.b .pts{transform:perspective(500px) rotateY(-16deg);transform-origin:right}
@@ -111,7 +141,7 @@ textarea:focus{border-color:var(--me)}
 .reread{min-height:34px;padding:4px 10px;font-size:.82rem}
 #rrall{justify-self:start}
 .chip.miss{color:var(--danger);border-style:dashed}
-.post button{width:42px;height:42px;background:none;border:0;color:var(--dim);cursor:pointer;font-size:1.1rem}
+.post > button{width:42px;height:42px;background:none;border:0;color:var(--dim);cursor:pointer;font-size:1.1rem}
 .past{list-style:none;margin:0;padding:0;display:grid}
 .past button{width:100%;display:flex;justify-content:space-between;gap:12px;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;cursor:pointer;text-align:left;font-variant-numeric:tabular-nums}
 .tally{font:700 1.5rem var(--display)}
@@ -156,9 +186,9 @@ textarea:focus{border-color:var(--me)}
 
   <section class="arena" aria-label="Head-to-head 3D view of both athletes">
     <canvas id="gl" aria-hidden="true"></canvas>
-    <div class="verdict"><p id="verdict"></p><span class="lbl hint">Drag to rotate. Muscles glow as you train them.</span></div>
-    <div class="score a"><span class="name" id="na"></span><span class="pts" id="sa">0</span><span class="unit">kcal burned</span></div>
-    <div class="score b"><span class="name" id="nb"></span><span class="pts" id="sb">0</span><span class="unit">kcal burned</span></div>
+    <div class="verdict"><p id="verdict"></p><span class="lbl hint">Drag to rotate. Glow shows the last 7 days.</span></div>
+    <div class="score a"><span class="name" id="na"></span><span class="streak" id="sta"></span><span class="pts" id="sa">0</span><span class="unit">kcal burned</span><span class="skip" id="ska"></span></div>
+    <div class="score b"><span class="name" id="nb"></span><span class="streak" id="stb"></span><span class="pts" id="sb">0</span><span class="unit">kcal burned</span><span class="skip" id="skb"></span></div>
     <div class="tug"><div class="bar"><span id="tug" style="width:50%"></span></div></div>
   </section>
 
@@ -189,6 +219,7 @@ textarea:focus{border-color:var(--me)}
 
     <div class="stack">
       <section class="panel tilt"><div class="head"><h2>Head to head</h2><span class="lbl" id="scope"></span></div><div class="vs" id="vs"></div></section>
+      <section class="panel tilt"><div class="head"><h2>Records</h2><span class="lbl">Best ever, head to head</span></div><div class="recs" id="recs"></div><p class="empty" id="recs-e">Records appear once you post weights, holds or cardio.</p></section>
       <section class="panel tilt"><div class="head"><h2>Muscle load</h2><span class="lbl">Hard sets per muscle</span></div><div class="vs" id="ms"></div></section>
     </div>
   </div>
@@ -200,6 +231,7 @@ textarea:focus{border-color:var(--me)}
 
   <section class="panel">
     <div class="head"><h2>Athletes</h2><span class="lbl">You can only change your own</span></div>
+    <div class="notif"><button class="ghost" id="notif" type="button">Turn on notifications</button><span class="lbl" id="notif-s">Get told when the other one overtakes you, breaks your record or talks trash.</span></div>
     <form id="prof" class="stack"></form>
   </section>
 </div>
@@ -207,7 +239,7 @@ textarea:focus{border-color:var(--me)}
   <div class="fin-stage" id="fin-stage"></div>
   <div class="fin-in">
     <div class="fin-top"><span class="lbl" id="fin-w"></span><h2 id="fin-n"></h2><span class="lbl" id="fin-s"></span></div>
-    <div class="fin-bot"><div class="fin-score"><span id="fin-a" style="color:var(--ion)"></span><span id="fin-b" style="color:var(--plasma)"></span></div><div class="fin-cats" id="fin-c"></div><button class="go" id="fin-x" type="button">Close</button></div>
+    <div class="fin-bot"><div class="fin-score"><span id="fin-a" style="color:var(--ion)"></span><span id="fin-b" style="color:var(--plasma)"></span></div><div class="fin-cats" id="fin-c"></div><div class="coach" id="fin-coach"></div><button class="go" id="fin-x" type="button">Close</button></div>
   </div>
 </div>
 <div class="login" id="login">
@@ -222,6 +254,7 @@ textarea:focus{border-color:var(--me)}
     <p class="l-err" id="l-err" role="alert"></p>
   </div>
 </div>
+<div class="recpop" id="recpop" role="status" hidden><span class="lbl">New record</span><div id="recpop-t"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -271,6 +304,7 @@ function loadEffect(e,bw,p){
   return{stim:clamp(ratio/.7,.2,1.2),burn:clamp(.7+.4*ratio,.75,1.25)};
 }
 function calcEntry(e,p){
+  if(![0,1,2].includes(e.effort))e={...e,effort:1};
   const out={kcal:0,min:0,vol:0,hard:0,stim:{}}, f=EFF[e.effort];
   if(e.kind==="lift"){
     const d=e.muscles||LIFTS[e.act]; if(!d) return out;
@@ -387,12 +421,13 @@ function cleanAI(o){
       return e;
     }
     if(i.kind==="cardio"){
-      const met=num(i.met,1.1,20,0),muscles=cleanMuscles(i.muscles,2);if(!met&&!CARDIO[act])return null;
+      const met=num(i.met,1.1,20,0),muscles=cleanMuscles(i.muscles,2);if(!met&&!CARDIO[act]&&!num(i.kcal,1,5000,0)&&!num(i.watts,10,1500,0))return null;
       const e={kind:"cardio",act,min:num(i.min,1,600,30),effort};
       if(met)e.met=met;if(muscles)e.muscles=muscles;
       if(i.machine)e.machine=String(i.machine).slice(0,60);
       if(i.level!=null&&i.level!=="")e.level=String(i.level).slice(0,24);
       if(num(i.watts,10,1500,0))e.watts=Math.round(num(i.watts,10,1500,0));
+      if(num(i.km,.01,500,0))e.km=Math.round(num(i.km,.01,500,0)*1000)/1000;
       if(num(i.kcal,1,5000,0))e.kcal=Math.round(num(i.kcal,1,5000,0));
       if(i.note)e.note=String(i.note).slice(0,120);
       return e;
@@ -462,10 +497,114 @@ function vsRow(label,a,b,fn,invertNone){
   return `<div class="vr"><span class="n ${a>=b&&a>0?"win":"lose"}">${fn(a)}</span><div class="track l"><i style="width:${a/mx*100}%"></i></div><span class="t">${label}</span><div class="track r"><i style="width:${b/mx*100}%"></i></div><span class="n r ${b>=a&&b>0?"win":"lose"}">${fn(b)}</span></div>`;
 }
 function setPressed(box,attr,val){box.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[attr]===val))}
+/* Streak: days in a row with at least one post. Today still counts as "at risk" until something is posted. */
+function streak(side){
+  const days=new Set(S.posts.filter(p=>p.side===side).map(p=>p.date));
+  let d=days.has(today)?today:addDays(today,-1),n=0;
+  while(days.has(d)){n++;d=addDays(d,-1)}
+  return{n,risk:n>0&&!days.has(today)};
+}
+/* Records per exercise or machine, from every post. Lower is better only for pace. */
+const ckey=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+function recordsOf(side,skip){
+  const out={},put=(k,label,metric,val,unit,lower,p)=>{
+    if(!(val>0))return;const key=k+"|"+metric,o=out[key];
+    if(!o||(lower?val<o.val:val>o.val))out[key]={key,label,metric,val,unit,lower,date:p.date,at:p.at||0};
+  };
+  S.posts.filter(p=>p.side===side&&p.id!==skip).forEach(p=>(p.items||[]).forEach(e=>{
+    const k=ckey(e.act),pl=S.players[side];
+    if(e.kind==="lift"){
+      if(e.secs)put(k,e.act,"longest hold",Math.round(e.secs/(e.sets||1)),"s",false,p);
+      else if(+e.load>0)put(k,e.act,"heaviest",+e.load,"kg",false,p);
+      else put(k,e.act,"most reps in a set",e.reps,"reps",false,p);
+    }else{
+      put(k,e.act,"most calories",Math.round(calcEntry(e,pl).kcal),"kcal",false,p);
+      if(e.km>0){put(k,e.act,"longest distance",+e.km,"km",false,p);if(e.km>=1&&e.min>0)put(k,e.act,"fastest pace",e.min/e.km,"min/km",true,p)}
+    }
+  }));
+  return out;
+}
+const recVal=r=>r.unit==="min/km"?`${Math.floor(r.val)}:${String(Math.round(r.val%1*60)).padStart(2,"0")} /km`:r.unit==="km"?fmt(r.val,2)+" km":fmt(r.val,r.unit==="kg"&&r.val%1?1:0)+" "+r.unit;
+const better=(x,y)=>!y||(x.lower?x.val<y.val:x.val>y.val);
+function renderRecords(){
+  const A=recordsOf("a"),B=recordsOf("b"),keys=[...new Set([...Object.keys(A),...Object.keys(B)])];
+  keys.sort((x,y)=>Math.max((A[y]||{}).at||0,(B[y]||{}).at||0)-Math.max((A[x]||{}).at||0,(B[x]||{}).at||0));
+  $("recs-e").hidden=!!keys.length;
+  $("recs").innerHTML=keys.slice(0,18).map(k=>{const a=A[k],b=B[k],r=a||b,wa=a&&better(a,b),wb=b&&better(b,a)&&!(a&&a.val===b.val);
+    return`<div class="rec"><div>${esc(r.label)}<small>${esc(r.metric)}</small></div><span class="v ${wa?"top a":""}">${a?recVal(a):"–"}</span><span class="v r ${wb?"top b":""}">${b?recVal(b):"–"}</span></div>`}).join("");
+}
+/* Which records a post broke, compared with everything before it. */
+function recordNews(p){
+  const side=p.side,other=side==="a"?"b":"a",mineBefore=recordsOf(side,p.id),theirs=recordsOf(other),now=recordsOf(side),msgs=[];
+  for(const k in now){const r=now[k];if(r.at!==(p.at||0)||r.date!==p.date)continue;
+    const prev=mineBefore[k],t=theirs[k],beats=t&&better(r,t);
+    if(prev&&!better(r,prev))continue;
+    if(beats)msgs.push({beats:true,text:`${S.players[side].name}: ${r.label} ${r.metric} ${recVal(r)}, beating ${S.players[other].name}'s ${recVal(t)}`});
+    else if(prev)msgs.push({beats:false,text:`${S.players[side].name}: new personal best, ${r.label} ${r.metric} ${recVal(r)}`});
+  }
+  return msgs;
+}
+let popT;function recPop(lines){if(!lines.length)return;$("recpop-t").innerHTML=lines.map(l=>esc(l)).join("<br>");$("recpop").hidden=false;clearTimeout(popT);popT=setTimeout(()=>$("recpop").hidden=true,8000)}
+$("recpop").onclick=()=>$("recpop").hidden=true;
+/* ---------- Notifications ---------- */
+const VAPID="BHSsn1mU7l2VAZ9OWic_9KmgaIhpdzj0UaNnw6Lmmx0bdi_Hj7YGVYX7bW1D13eGAAiDMFjhf2B5P16wUGV68eY";
+async function notify(title,body,tag){
+  try{const token=await firebase.auth().currentUser.getIdToken();
+    await fetch("/api/notify",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({title,body,tag})});
+  }catch(e){}
+}
+const b64=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+function notifState(){
+  const b=$("notif"),t=$("notif-s");if(!b)return;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)){b.hidden=true;t.textContent=/iPhone|iPad/.test(navigator.userAgent)?"On iPhone: tap Share, then Add to Home Screen, and open Kinetic Duel from there to turn on notifications.":"This browser can't show notifications.";return}
+  if(Notification.permission==="denied"){b.hidden=true;t.textContent="Notifications are blocked. Allow them for this site in your browser settings.";return}
+  navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager.getSubscription()).then(sub=>{
+    if(sub&&Notification.permission==="granted"){b.textContent="Send a test notification";b.dataset.on="1";t.textContent="Notifications are on for this device."}
+  }).catch(()=>{});
+}
+$("notif").onclick=async()=>{
+  const b=$("notif");
+  if(b.dataset.on){try{const reg=await navigator.serviceWorker.ready;await reg.showNotification("Kinetic Duel",{body:"Notifications work on this device.",icon:"icon-192.png"});}catch(x){toast("Couldn't show a test notification.")}return}
+  try{
+    const perm=await Notification.requestPermission();if(perm!=="granted"){notifState();return}
+    const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    const id=(sub.endpoint.split("/").pop()||"d").replace(/[^A-Za-z0-9]/g,"").slice(-40)||"d";
+    await db.doc("push/"+S.me).set({[id]:JSON.stringify(sub)},{merge:true});
+    toast("Notifications are on");notifState();
+  }catch(x){toast(/brave/i.test(navigator.userAgent)||navigator.brave?"Brave blocked it. In Brave settings, turn on Use Google services for push messaging, then try again.":"Couldn't turn on notifications on this device.")}
+};
+/* After your own post: tell the other player about overtakes, a growing lead and records. */
+function weekKcal(side){const w=monday(today);return sumRange(analyse(side,S.entries,S.players[side],S.days),k=>monday(k)===w).kcal}
+async function afterPost(beforeMe,beforeThem,doc){
+  const me=S.me,them=me==="a"?"b":"a",nm=S.players[me].name;
+  const fake={...doc,id:"__new",side:me,at:doc.at},keep=S.posts;S.posts=[...keep,fake];sync();
+  const now=weekKcal(me),theirs=weekKcal(them),news=recordNews(fake);S.posts=keep;sync();
+  const lead=Math.round(now-theirs),was=Math.round(beforeMe-beforeThem);
+  if(was<=0&&lead>0)notify(`${nm} just overtook you`,`This week: ${kc(now)} vs your ${kc(theirs)} kcal. Your move.`,"lead");
+  else if(lead>0&&Math.floor(lead/300)>Math.floor(Math.max(was,0)/300))notify(`${nm} is pulling away`,`${nm} is now ${kc(lead)} kcal ahead of you this week.`,"lead");
+  const beat=news.filter(n=>n.beats);if(beat.length)notify("Your record just fell",beat.map(n=>n.text).join(" · "),"rec");
+  if(news.length)recPop(news.map(n=>n.text));
+}
+/* ---------- Trash talk ---------- */
+const EMOJI=["🔥","💪","😂","🤡","👀","💀"];
+S.talk=[];
+function talkFor(p){
+  const key=p.side+"/"+p.id,all=S.talk.filter(t=>t.post===key).sort((x,y)=>(x.at||0)-(y.at||0));
+  const reacts=EMOJI.map(em=>{const who=all.filter(t=>t.emoji===em),mine=who.some(t=>t.from===S.me);
+    return`<button type="button" data-react="${esc(key)}" data-em="${em}" aria-pressed="${mine}" aria-label="React ${em}">${em}${who.length?`<small>${who.length}</small>`:""}</button>`}).join("");
+  const cm=all.filter(t=>t.text).map(t=>`<div class="cmt ${t.from}"><b>${esc(S.players[t.from].name)}</b> ${esc(t.text)}${t.from===S.me?` <button type="button" data-untalk="${esc(t.id)}" aria-label="Delete comment">×</button>`:""}</div>`).join("");
+  return`<div class="talk"><div class="reacts">${S.me?reacts:""}</div>${cm}${S.me?`<form class="say" data-say="${esc(key)}"><input maxlength="140" placeholder="Talk trash…" aria-label="Comment"><button class="ghost" type="submit">Send</button></form>`:""}</div>`;
+}
+async function talkNotify(key,what){
+  const side=key.split("/")[0];if(side===S.me)return;
+  const p=S.posts.find(x=>x.side+"/"+x.id===key);
+  notify(`${S.players[S.me].name} ${what}`,p?`On your post: ${p.text.slice(0,80)}`:"",`talk`);
+}
 let editing=null;
 function editor(id,i,e){
   const n=(k,l,v,st)=>`<label class="field"><span class="lbl">${l}</span><input id="ed-${k}" type="number" inputmode="decimal" min="0" step="${st}" value="${v??""}"></label>`;
-  const f=e.kind==="lift"?n("sets","Sets",e.sets,1)+n("reps","Reps per set",e.reps,1)+n("load","Weight (kg)",e.load||0,.5):n("min","Minutes",e.min,1);
+  const f=e.kind==="lift"?n("sets","Sets",e.sets,1)+n("reps","Reps per set",e.reps,1)+n("load","Weight (kg)",e.load||0,.5):n("min","Minutes",e.min,1)+n("km","Distance (km)",e.km,.01);
   return`<form class="edit" data-ef="${esc(id)}:${i}"><b>${esc(e.act)}</b><div class="grid">${f}${n("kcal","Calories (empty = calculate)",e.kcal,1)}</div><div class="send"><button class="go" type="submit">Save</button><button class="ghost" type="button" data-ec="1">Cancel</button></div></form>`;
 }
 function chip(e,p,id,i,own){
@@ -494,11 +633,39 @@ function openWinner(r,preview){
   $("fin-s").textContent=preview?"Preview of the week so far. The real result goes out Sunday at 20:00.":win?"Winner of the week":"Nobody takes the title this week";
   $("fin-a").textContent=`${nm.a} ${kc(r.a.kcal)} kcal`;$("fin-b").textContent=`${kc(r.b.kcal)} kcal ${nm.b}`;
   const cat=(t,k,u,d)=>{const w=r.a[k]===r.b[k]?null:r.a[k]>r.b[k]?"a":"b";return`<div><span class="lbl">${t}</span><b style="color:var(--${w==="a"?"ion":w==="b"?"plasma":"text"})">${w?esc(nm[w]):"Even"}</b><small>${fmt(r.a[k],d)} vs ${fmt(r.b[k],d)} ${u}</small></div>`};
+  showCoach(r,preview);
   $("fin-c").innerHTML=cat("Active time","min","min",0)+cat("Est. muscle","gain","g",1)+cat("Hard sets","hard","",1);
   f.hidden=false;finOpen={r,preview};
   $("fin-stage").appendChild($("gl"));
   Arena.finale(win||"tie");Arena.update(r.a,r.b);
   $("fin-x").focus();
+}
+S.coach={};const coachMem={};
+function weekSummary(r){
+  const w=r.monday,out={week:`Week ${iso8601Week(w)}`,winner:winnerOf(r)?r.names[winnerOf(r)]:"draw"};
+  ["a","b"].forEach(k=>{const pl=S.players[k],acts={};
+    S.entries.filter(e=>e.side===k&&monday(e.date)===w).forEach(e=>{const x=acts[e.act]=acts[e.act]||{times:0,kcal:0};x.times++;x.kcal+=Math.round(calcEntry(e,pl).kcal)});
+    const sum=sumRange(analyse(k,S.entries,pl,S.days),d=>monday(d)===w),ms={};for(const m in SHARE)ms[LABEL[m]]=Math.round((sum.muscles[m]||0)*10)/10;
+    out[k]={name:r.names[k],kcal:Math.round(r[k].kcal||sum.kcal),days_trained:new Set(S.posts.filter(p=>p.side===k&&monday(p.date)===w).map(p=>p.date)).size,activities:acts,hard_sets_per_muscle:ms};
+  });
+  return out;
+}
+function paintCoach(c,r){
+  if(!c){$("fin-coach").innerHTML=`<span class="lbl">Coach</span><p class="empty">The coach couldn't write this week's report right now.</p>`;return}
+  const one=k=>`<div><b style="color:var(--${k==="a"?"ion":"plasma"})">${esc(r.names[k])}</b><span>Trained: ${esc(c[k].trained)}</span><span>Skipped: ${esc(c[k].neglected)}</span><span>Tip: ${esc(c[k].tip)}</span></div>`;
+  $("fin-coach").innerHTML=`<span class="lbl">Coach's report</span><div class="hl">${esc(c.headline)}</div><div class="who">${one("a")}${one("b")}</div>`;
+}
+async function showCoach(r,preview){
+  const key=r.monday+(preview?":"+Math.round(r.a.kcal)+":"+Math.round(r.b.kcal):"");
+  const have=!preview&&S.coach[r.monday]||coachMem[key];if(have){paintCoach(have,r);return}
+  $("fin-coach").innerHTML=`<span class="lbl">Coach's report</span><p class="empty">The coach is writing this week's report…</p>`;
+  let c=null;
+  try{const token=await firebase.auth().currentUser.getIdToken();
+    const res=await fetch("/api/coach",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({week:weekSummary(r)})});
+    if(res.ok)c=await res.json();
+  }catch(e){}
+  if(c){coachMem[key]=c;if(!preview)db.doc("coach/"+r.monday).set(c).catch(()=>{})}
+  if(finOpen&&finOpen.r.monday===r.monday)paintCoach(c,r);
 }
 function closeWinner(){
   if(!finOpen)return;
@@ -549,6 +716,10 @@ function render(){
   const sa=Math.round(A.kcal),sb=Math.round(B.kcal),tot=sa+sb;
   $("na").textContent=pa.name;$("nb").textContent=pb.name;$("sa").textContent=kc(sa);$("sb").textContent=kc(sb);
   $("tug").style.width=(tot?sa/tot*100:50)+"%";
+  [["a","sta"],["b","stb"]].forEach(([k,id])=>{const t=streak(k);$(id).textContent=t.n?`🔥 ${t.n} day${t.n===1?"":"s"}${t.risk?", post today to keep it":""}`:"No streak yet";$(id).className="streak"+(t.risk||!t.n?" risk":"")});
+  const keep7=k=>k>addDays(S.date,-7)&&k<=S.date,A7=sumRange(ra,keep7),B7=sumRange(rb,keep7);
+  const skipped=M=>{const miss=Object.keys(SHARE).filter(m=>(M.muscles[m]||0)<.5).map(m=>LABEL[m]);return !M.kcal||!miss.length?"":miss.length>6?"Barely trained this week":"Skipped this week: "+miss.join(", ")};
+  $("ska").textContent=skipped(A7);$("skb").textContent=skipped(B7);
   $("dl").textContent=rangeLabel();$("scope").textContent=rangeLabel();
   const off=S.period==="all";$("prev").disabled=off;$("next").disabled=off;$("prev").style.opacity=$("next").style.opacity=off?.35:1;
   let v;
@@ -569,7 +740,8 @@ function render(){
   $("rrall").hidden=!mine;if(!$("rrall").disabled)$("rrall").textContent=`Recalculate my ${mine} post${mine===1?"":"s"} with the fixed calories`;
   $("fc").textContent=S.period==="day"&&S.date===today?"Clears at midnight":items.length+(items.length===1?" post":" posts");
   $("fe").hidden=!!items.length;$("fe").textContent=S.date===today&&S.period==="day"?"Nobody has posted today. Go first.":"No posts for this period.";
-  $("feed").innerHTML=items.slice(0,80).map(p=>{
+  const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".say");
+  if(!typing)$("feed").innerHTML=items.slice(0,80).map(p=>{
     const pl=S.players[p.side],r=p.recovery||{},tm=new Date(p.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),chips=(p.items||[]).map((e,i)=>chip(e,pl,p.id,i,p.side===S.me));
     if(r.protein!=null)chips.push(`<span class="chip">${esc(r.protein)} g protein</span>`);
     if(r.sleep!=null)chips.push(`<span class="chip">${esc(r.sleep)} h sleep</span>`);
@@ -581,13 +753,14 @@ function render(){
     if(old&&own)chips.push(`<button class="ghost reread" type="button" data-rr="${esc(p.id)}" ${rereading.has(p.id)?"disabled":""}>${rereading.has(p.id)?"Reading…":"Re-read with AI"}</button>`);
     if(p.searched)chips.push(`<span class="chip">Checked online</span>`);
     chips.push(notes);
-    return`<li class="post"><span class="sw" style="background:var(--${p.side==="a"?"ion":"plasma"})"></span><div style="min-width:0"><span class="by">${esc(pl.name)}<time>${S.period==="day"?"":esc(p.date)+" "}${tm}</time></span><p>${esc(p.text)}</p>${p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?`<img class="shot" src="${p.photo}" alt="Photo of the machine display" loading="lazy">`:""}<div class="chips">${chips.join("")}</div></div>${p.side===S.me?`<button data-del="${esc(p.id)}" aria-label="Delete post">&#215;</button>`:"<span></span>"}</li>`}).join("");
+    return`<li class="post"><span class="sw" style="background:var(--${p.side==="a"?"ion":"plasma"})"></span><div style="min-width:0"><span class="by">${esc(pl.name)}<time>${S.period==="day"?"":esc(p.date)+" "}${tm}</time></span><p>${esc(p.text)}</p>${p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?`<img class="shot" src="${p.photo}" alt="Photo of the machine display" loading="lazy">`:""}<div class="chips">${chips.join("")}</div>${talkFor(p)}</div>${p.side===S.me?`<button data-del="${esc(p.id)}" aria-label="Delete post">&#215;</button>`:"<span></span>"}</li>`}).join("");
   setPressed($("period"),"p",S.period);
   $("who").innerHTML=`<span style="padding:9px 14px">${S.me?"Signed in as <strong>"+esc(S.players[S.me].name)+"</strong>":"Signing in"}</span>${S.me?'<button id="out" type="button">Log out</button>':""}`;
   $("txt").disabled=!S.me;
   document.documentElement.style.setProperty("--me",`var(--${S.me==="a"?"ion":"plasma"})`);
   renderProfiles();renderWinners();hint();
-  if(!finOpen)Arena.update(A,B);
+  if(!finOpen)Arena.update({muscles:A7.muscles,kcal:A.kcal},{muscles:B7.muscles,kcal:B.kcal});
+  renderRecords();
 }
 function renderProfiles(){
   const f=$("prof");if(f.contains(document.activeElement))return;
@@ -614,7 +787,9 @@ $("f").addEventListener("submit",async ev=>{
     else{
       const doc={side:S.me,date:today,at:Date.now(),text:text||"Photo of the display",...read,v:2};
       if(photo)doc.photo=photo.keep;
+      const bMe=weekKcal(S.me),bThem=weekKcal(S.me==="a"?"b":"a");
       await db.doc("athletes/"+S.uid).collection("posts").add(doc);
+      afterPost(bMe,bThem,doc);
       $("txt").value="";photo=null;$("pics").hidden=true;$("pics").innerHTML="";S.date=today;S.period="day";render();
     }
   }catch(x){writeErr(x)}
@@ -644,13 +819,24 @@ $("feed").addEventListener("click",e=>{
   const ed=e.target.closest("[data-ed]");if(ed){editing=ed.dataset.ed;render();const x=document.querySelector(".edit input");if(x)x.focus();return}
   if(e.target.closest("[data-ec]")){editing=null;render()}
 });
+$("feed").addEventListener("click",async e=>{
+  const r=e.target.closest("[data-react]");
+  if(r){const key=r.dataset.react,em=r.dataset.em,mine=S.talk.find(t=>t.post===key&&t.emoji===em&&t.from===S.me);
+    try{if(mine)await db.doc("talk/"+mine.id).delete();else{await db.collection("talk").add({post:key,from:S.me,emoji:em,at:Date.now()});talkNotify(key,"reacted "+em)}}catch(x){writeErr(x)}return}
+  const u=e.target.closest("[data-untalk]");if(u){try{await db.doc("talk/"+u.dataset.untalk).delete()}catch(x){writeErr(x)}}
+});
+$("feed").addEventListener("submit",async e=>{
+  const sy=e.target.closest("[data-say]");
+  if(sy){e.preventDefault();const inp=sy.querySelector("input"),text=inp.value.trim().slice(0,140);if(!text)return;
+    try{await db.collection("talk").add({post:sy.dataset.say,from:S.me,text,at:Date.now()});inp.value="";talkNotify(sy.dataset.say,"said: "+text)}catch(x){writeErr(x)}return}
+});
 $("feed").addEventListener("submit",async e=>{
   const f=e.target.closest("[data-ef]");if(!f)return;e.preventDefault();
   const [id,i]=f.dataset.ef.split(":"),p=S.posts.find(x=>x.id===id);if(!p||p.side!==S.me)return;
   const v=k=>{const el=document.getElementById("ed-"+k);return el&&el.value!==""?+el.value:null};
   const items=(p.items||[]).map(x=>({...x})),it=items[+i];if(!it)return;
   if(it.kind==="lift"){if(v("sets")>0)it.sets=Math.round(v("sets"));if(v("reps")>0)it.reps=Math.round(v("reps"));if(v("load")!=null)it.load=v("load");delete it.secs}
-  else if(v("min")>0)it.min=v("min");
+  else{if(v("min")>0)it.min=v("min");if(v("km")>0)it.km=v("km");else delete it.km}
   const kc=v("kcal");if(kc>0){it.kcal=Math.round(kc);it.fixed=true}else{delete it.kcal;delete it.fixed}
   try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items,v:2});editing=null;toast("Corrected")}catch(x){writeErr(x)}
 });
@@ -784,9 +970,19 @@ function startData(){
     if(!have[S.me]&&!seeded&&!s.metadata.fromCache){seeded=true;db.doc("athletes/"+S.me).set({...DEF[S.me]}).catch(writeErr)}
     render();settle();
   },fail);
+  const seenIds={a:null,b:null};
   ["a","b"].forEach(k=>db.doc("athletes/"+k).collection("posts").onSnapshot(p=>{
-    S.postsBy[k]=p.docs.map(d=>({...d.data(),id:d.id,side:k}));S.posts=Object.values(S.postsBy).flat();sync();ok(p,"p:"+k);render();settle();
+    S.postsBy[k]=p.docs.map(d=>({...d.data(),id:d.id,side:k}));S.posts=Object.values(S.postsBy).flat();sync();ok(p,"p:"+k);
+    if(!p.metadata.hasPendingWrites){
+      const fresh=seenIds[k]?S.postsBy[k].filter(x=>!seenIds[k].has(x.id)):[];
+      if(!p.metadata.fromCache||seenIds[k])seenIds[k]=new Set(S.postsBy[k].map(x=>x.id));
+      const news=fresh.flatMap(recordNews);if(news.length)recPop(news.map(x=>x.text));
+    }
+    render();settle();
   },fail));
+  db.collection("talk").onSnapshot(s=>{S.talk=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
+  db.collection("coach").onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.coach=o},()=>{});
+  notifState();
   db.collection("weeks").onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.weekDocs=o;sync();ok(s,"weeks");render();settle()},fail);
 }
 (function(){

@@ -30,7 +30,7 @@ Weights or bodyweight exercise:
 - TIMED HOLDS (plank, side plank, wall sit, dead hang, L-sit, hollow hold): kind "lift", secs = total seconds held over all holds, reps = seconds per hold / 3 (minimum 1), sets = number of holds (1 if not stated), bw = fraction of bodyweight supported (plank 0.65, side plank 0.6, wall sit 0.6, dead hang 1). Side plank on both sides = 2 sets per round.
 
 Cardio, sport or cardio machine:
-{"kind":"cardio","act":short English name,"min":minutes,"met":n,"effort":0|1|2,"machine":"brand and model" or null,"level":"setting as written" or null,"watts":average watts or null,"kcal":calories or null,"muscles":{...},"note":"max 90 characters on how you read it"}
+{"kind":"cardio","act":short English name,"min":minutes,"met":n,"effort":0|1|2,"machine":"brand and model" or null,"level":"setting as written" or null,"watts":average watts or null,"km":distance in km or null,"kcal":calories or null,"muscles":{...},"note":"max 90 characters on how you read it"}
 - met is the Compendium MET value for this activity at this intensity.
 - When a machine and level, damper, incline or speed are given, look up that machine, estimate the average power in watts at that setting for this person, and pick a met that matches.
 - Convert distance to a realistic duration when no time is given.

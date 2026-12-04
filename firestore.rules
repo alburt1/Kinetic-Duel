@@ -19,5 +19,21 @@ service cloud.firestore {
     match /weeks/{week} {
       allow read, create: if player();
     }
+    // The coach's report for a finished week, written once.
+    match /coach/{week} {
+      allow read, create: if player();
+    }
+    // Reactions and comments: both can read, each writes and deletes only their own.
+    match /talk/{id} {
+      allow read: if player();
+      allow create: if request.resource.data.from in ['a', 'b'] && mine(request.resource.data.from)
+        && (!('text' in request.resource.data) || request.resource.data.text.size() <= 140);
+      allow delete: if mine(resource.data.from);
+    }
+    // Where to send each player's notifications. Both can read (to notify the other), only the owner writes.
+    match /push/{side} {
+      allow read: if player();
+      allow write: if (side == 'a' || side == 'b') && mine(side);
+    }
   }
 }
