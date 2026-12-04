@@ -516,6 +516,8 @@ function renderWinners(){
 }
 const loaded=new Set(),tried=new Set();
 function settle(){
+  /* Recalculate this player's outdated posts by itself the first time the data is in, so nobody has to tap anything. */
+  if(!autoRan&&S.me&&db&&loaded.has("p:"+S.me)){autoRan=true;setTimeout(()=>$("rrall").click(),800)}
   if(!S.demo&&!(loaded.has("duel")&&loaded.has("weeks")&&Object.keys(S.postsBy).length===[S.holder.a,S.holder.b].filter(Boolean).length&&[S.holder.a,S.holder.b].filter(Boolean).every(u=>loaded.has("p:"+u))))return;
   const now=Date.now(),mons=[...new Set(S.posts.map(p=>monday(p.date)))];
   let changed=false;
@@ -656,8 +658,10 @@ $("feed").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rr]");if(!b)return;
   toast(await reread(b.dataset.rr)?"Re-read by the AI":"The AI couldn't read it right now ("+aiWhy+"). Try again in a minute.");
 });
+let autoRan=false;
 $("rrall").onclick=async()=>{
   const thisWeek=monday(today),todo=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===thisWeek&&(p.v||0)<2))).map(p=>p.id);
+  if(!todo.length||$("rrall").disabled)return;
   let done=0;$("rrall").disabled=true;
   for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++}
   $("rrall").disabled=false;toast(done===todo.length?(done===1?"Post re-read by the AI":`All ${done} posts re-read by the AI`):`${done} of ${todo.length} re-read. Try the rest again later.`);render();
