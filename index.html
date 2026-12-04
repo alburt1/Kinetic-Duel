@@ -48,11 +48,58 @@ button,input,select{font:inherit;color:inherit}
 .score .streak.risk{color:var(--dim)}
 .score .skip{font:400 .68rem/1.35 var(--mono);color:var(--dim);max-width:24ch}
 .score.b .skip{margin-left:auto}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none;position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--void);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;padding:12px 14px;color:var(--dim);text-decoration:none;font:600 .95rem var(--display);letter-spacing:.04em;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current=page]{color:var(--text);border-bottom-color:var(--me)}
+.view{display:grid;gap:18px;min-width:0}
+.vgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.lastwk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:14px}
+.lw-main{display:grid;gap:2px;min-width:0}
+.lw-main b{font:700 1.35rem var(--display)}
+.lw-s{font:400 .78rem var(--mono);color:var(--dim)}
+.lw-side{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lastwk .tally{font-size:1rem}
+.clist{display:grid;gap:14px}
+.cweek{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.cweek h3{font-size:1rem}
 .recs{display:grid;gap:0}
-.talk{display:grid;gap:6px;margin-top:8px}
-.reacts{display:flex;flex-wrap:wrap;gap:6px}
-.reacts button{background:var(--deck-2);border:1px solid var(--line);min-height:34px;padding:2px 9px;cursor:pointer;font-size:.95rem;color:var(--text);font-variant-numeric:tabular-nums}
-.reacts button[aria-pressed=true]{border-color:var(--me);background:var(--void)}
+.feed{gap:12px}
+.post{--pc:var(--ion);display:grid;gap:10px;padding:14px;background:var(--void);border:1px solid var(--line);border-left:3px solid var(--pc);min-width:0}
+.post.b{--pc:var(--plasma)}
+.ph{display:flex;align-items:center;gap:10px;min-width:0}
+.av{width:30px;height:30px;flex:none;display:grid;place-items:center;background:var(--pc);color:var(--void);font:700 .95rem var(--display);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.ph .by{font:700 1rem var(--display)}
+.ph time{font:400 .7rem var(--mono);color:var(--dim)}
+.ph .tot{margin-left:auto;font:600 .85rem var(--mono);color:var(--pc);white-space:nowrap}
+.ph .x{width:36px;height:36px;flex:none;background:none;border:0;color:var(--dim);cursor:pointer;font-size:1.15rem}
+.pbody{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.pmain{display:grid;gap:8px;min-width:0;flex:1}
+.ptxt{margin:0;overflow-wrap:anywhere;font-size:.95rem;flex:1;min-width:0;align-self:center}
+.thumb{flex:none;width:72px;height:72px;padding:0;border:1px solid var(--line);background:var(--deck);cursor:zoom-in;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.rows{display:grid;gap:6px}
+.row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;background:var(--deck-2);border:1px solid var(--line);text-align:left;color:var(--text);font:inherit;min-width:0}
+.row.fix{cursor:pointer}.row.fix:hover{border-color:var(--pc)}
+.rn{flex:1;min-width:0;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
+.rn small,.rk small{display:block;font:400 .7rem/1.4 var(--mono);color:var(--dim);font-weight:400}
+.rk{text-align:right;font:600 .95rem var(--mono);white-space:nowrap}
+.pen{color:var(--dim);font-size:.85rem}
+.meta{font:400 .72rem var(--mono);color:var(--dim)}
+.notes{font-size:.8rem;line-height:1.45;color:var(--dim)}
+.warn{font:400 .72rem/1.5 var(--mono);color:var(--danger)}
+.pf{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pa{display:flex;gap:4px;margin-left:auto}
+.link{background:none;border:0;color:var(--dim);cursor:pointer;font:600 .8rem var(--body);padding:6px 8px;min-height:32px}
+.link:hover{color:var(--text)}
+.zoom{position:fixed;inset:0;z-index:35;background:rgba(5,7,20,.92);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.zoom img{max-width:100%;max-height:85vh;border:1px solid var(--line)}
+.zoom button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:44px;height:44px;background:var(--deck);border:1px solid var(--line);color:var(--text);font-size:1.3rem;cursor:pointer}
+.talk{display:grid;gap:8px}
+.reacts{display:flex;flex-wrap:wrap;gap:2px}
+.reacts button{background:none;border:1px solid transparent;min-height:32px;min-width:32px;padding:2px 5px;cursor:pointer;font-size:1rem;color:var(--text);font-variant-numeric:tabular-nums;opacity:.55}
+.reacts button:hover,.reacts button:has(small){opacity:1}
+.reacts button[aria-pressed=true]{border-color:var(--me);background:var(--deck-2);opacity:1}
 .reacts button small{font:400 .72rem var(--mono);color:var(--dim);margin-left:3px}
 .cmt{font-size:.88rem;overflow-wrap:anywhere}.cmt b{font-family:var(--display)}.cmt.a b{color:var(--ion)}.cmt.b b{color:var(--plasma)}
 .cmt button{background:none;border:0;color:var(--dim);cursor:pointer;min-height:28px}
@@ -110,7 +157,6 @@ textarea:focus{border-color:var(--me)}
 .pics{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pics img{width:96px;height:72px;object-fit:cover;border:1px solid var(--line)}
 .pics button{background:none;border:0;color:var(--dim);cursor:pointer;min-height:42px}
-.shot{display:block;max-width:220px;width:100%;margin-top:8px;border:1px solid var(--line)}
 .go:disabled{opacity:.6;cursor:wait}
 
 .vs{display:grid;gap:12px}
@@ -128,10 +174,6 @@ textarea:focus{border-color:var(--me)}
 .plot i{width:34%;display:block;min-height:0}.plot .a{background:var(--ion)}.plot .b{background:var(--plasma)}
 .wk .on{color:var(--text);font-weight:600}
 .feed{list-style:none;margin:0;padding:0;display:grid}
-.post{display:grid;grid-template-columns:10px minmax(0,1fr) 42px;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
-.post .sw{width:10px;height:100%;min-height:30px;transform:skewX(-8deg)}
-.post .by{font:700 1rem var(--display)}.post .by time{font:400 .68rem var(--mono);color:var(--dim);margin-left:8px}
-.post p{margin:2px 0 0;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font:400 .7rem/1.4 var(--mono);padding:4px 8px;background:var(--deck-2);border:1px solid var(--line)}
 .chip.fix{color:var(--text);cursor:pointer;text-align:left;min-height:32px}
@@ -141,7 +183,6 @@ textarea:focus{border-color:var(--me)}
 .reread{min-height:34px;padding:4px 10px;font-size:.82rem}
 #rrall{justify-self:start}
 .chip.miss{color:var(--danger);border-style:dashed}
-.post > button{width:42px;height:42px;background:none;border:0;color:var(--dim);cursor:pointer;font-size:1.1rem}
 .past{list-style:none;margin:0;padding:0;display:grid}
 .past button{width:100%;display:flex;justify-content:space-between;gap:12px;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;cursor:pointer;text-align:left;font-variant-numeric:tabular-nums}
 .tally{font:700 1.5rem var(--display)}
@@ -183,7 +224,10 @@ textarea:focus{border-color:var(--me)}
     <div class="status"><span class="dot" id="dot"></span><span class="lbl" id="stat">Connecting</span></div>
   </header>
   <div class="notice" id="notice" hidden></div>
-
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#duel" data-tab="duel">Duel</a><a href="#stats" data-tab="stats">Stats</a><a href="#records" data-tab="records">Records</a><a href="#coach" data-tab="coach">Coach</a><a href="#profile" data-tab="profile">Profile</a>
+  </nav>
+  <div class="view" data-view="duel">
   <section class="arena" aria-label="Head-to-head 3D view of both athletes">
     <canvas id="gl" aria-hidden="true"></canvas>
     <div class="verdict"><p id="verdict"></p><span class="lbl hint">Drag to rotate. Glow shows the last 7 days.</span></div>
@@ -191,7 +235,7 @@ textarea:focus{border-color:var(--me)}
     <div class="score b"><span class="name" id="nb"></span><span class="streak" id="stb"></span><span class="pts" id="sb">0</span><span class="unit">kcal burned</span><span class="skip" id="skb"></span></div>
     <div class="tug"><div class="bar"><span id="tug" style="width:50%"></span></div></div>
   </section>
-
+  </div>
   <div class="controls">
     <div class="seg" id="period" role="group" aria-label="Compare over">
       <button data-p="day">Day</button><button data-p="week">Week</button><button data-p="all">All time</button>
@@ -202,9 +246,9 @@ textarea:focus{border-color:var(--me)}
       <button class="icon" id="next" aria-label="Next">&#8250;</button>
     </div>
   </div>
-
-  <div class="deck">
-    <section class="panel tilt">
+  <div class="view" data-view="duel">
+    <section class="panel lastwk" id="lastwk"><div class="lw-main"><span class="lbl" id="lw-l">Last week</span><b id="lw-n">No winner yet</b><span class="lw-s" id="lw-s"></span></div><div class="lw-side"><span class="tally" id="tally"></span><button class="ghost" id="pv" type="button">Preview this week</button></div></section>
+    <section class="panel">
       <div class="head"><h2>What did you do today?</h2><div class="seg" id="who" role="group" aria-label="Posting as"></div></div>
       <form id="f" style="display:grid;gap:10px">
         <label class="lbl" for="txt">Write it like a message. Name gym machines and their level for better numbers</label>
@@ -216,24 +260,31 @@ textarea:focus{border-color:var(--me)}
       <button class="ghost" id="rrall" type="button" hidden></button>
       <ul class="feed" id="feed"></ul><p class="empty" id="fe" hidden></p>
     </section>
-
-    <div class="stack">
-      <section class="panel tilt"><div class="head"><h2>Head to head</h2><span class="lbl" id="scope"></span></div><div class="vs" id="vs"></div></section>
-      <section class="panel tilt"><div class="head"><h2>Records</h2><span class="lbl">Best ever, head to head</span></div><div class="recs" id="recs"></div><p class="empty" id="recs-e">Records appear once you post weights, holds or cardio.</p></section>
-      <section class="panel tilt"><div class="head"><h2>Muscle load</h2><span class="lbl">Hard sets per muscle</span></div><div class="vs" id="ms"></div></section>
-    </div>
   </div>
-
-  <div class="lower">
+  <div class="view vgrid" data-view="stats">
+    <section class="panel tilt"><div class="head"><h2>Head to head</h2><span class="lbl" id="scope"></span></div><div class="vs" id="vs"></div></section>
     <section class="panel"><div class="head"><h2>This week</h2><span class="lbl">Most calories wins. Announced Sunday 20:00</span></div><div class="wk" id="wk"></div></section>
-    <section class="panel"><div class="head"><h2>Weekly titles</h2><button class="ghost" id="pv" type="button">Preview winner screen</button></div><div class="tally" id="tally"></div><ul class="past" id="past"></ul><p class="empty" id="pe" hidden>The first winner is announced on Sunday at 20:00.</p></section>
+    <section class="panel tilt"><div class="head"><h2>Muscle load</h2><span class="lbl">Hard sets per muscle</span></div><div class="vs" id="ms"></div></section>
   </div>
-
+  <div class="view" data-view="records">
+    <section class="panel tilt"><div class="head"><h2>Records</h2><span class="lbl">Best ever, head to head</span></div><div class="recs" id="recs"></div><p class="empty" id="recs-e">Records appear once you post weights, holds or cardio.</p></section>
+  </div>
+  <div class="view vgrid" data-view="coach">
+    <section class="panel"><div class="head"><h2>Coach</h2><button class="ghost" id="coach-now" type="button">Report on this week so far</button></div><div id="coach-live" class="coach" hidden></div><div id="coach-list" class="clist"></div><p class="empty" id="coach-e">The coach writes a report for every finished week. Tap the button for one on this week so far.</p></section>
+    <section class="panel"><div class="head"><h2>All weeks</h2><span class="lbl">Tap a week to see its winner screen</span></div><ul class="past" id="past"></ul><p class="empty" id="pe" hidden>The first winner is announced on Sunday at 20:00.</p></section>
+  </div>
+  <div class="view" data-view="profile">
   <section class="panel">
     <div class="head"><h2>Athletes</h2><span class="lbl">You can only change your own</span></div>
     <div class="notif"><button class="ghost" id="notif" type="button">Turn on notifications</button><span class="lbl" id="notif-s">Get told when the other one overtakes you, breaks your record or talks trash.</span></div>
     <form id="prof" class="stack"></form>
   </section>
+  </div>
+
+
+
+
+
 </div>
 <div class="finale" id="fin" role="dialog" aria-modal="true" aria-labelledby="fin-n" hidden>
   <div class="fin-stage" id="fin-stage"></div>
@@ -254,6 +305,7 @@ textarea:focus{border-color:var(--me)}
     <p class="l-err" id="l-err" role="alert"></p>
   </div>
 </div>
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Photo" hidden><img id="zoom-img" alt="Photo of the machine display"><button type="button" id="zoom-x" aria-label="Close photo">&#215;</button></div>
 <div class="recpop" id="recpop" role="status" hidden><span class="lbl">New record</span><div id="recpop-t"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -546,6 +598,7 @@ function recordNews(p){
 }
 let popT;function recPop(lines){if(!lines.length)return;$("recpop-t").innerHTML=lines.map(l=>esc(l)).join("<br>");$("recpop").hidden=false;clearTimeout(popT);popT=setTimeout(()=>$("recpop").hidden=true,8000)}
 $("recpop").onclick=()=>$("recpop").hidden=true;
+$("zoom").onclick=()=>{$("zoom").hidden=true;$("zoom-img").src=""};
 /* ---------- Notifications ---------- */
 const VAPID="BHSsn1mU7l2VAZ9OWic_9KmgaIhpdzj0UaNnw6Lmmx0bdi_Hj7YGVYX7bW1D13eGAAiDMFjhf2B5P16wUGV68eY";
 async function notify(title,body,tag){
@@ -589,18 +642,49 @@ async function afterPost(beforeMe,beforeThem,doc){
 /* ---------- Trash talk ---------- */
 const EMOJI=["🔥","💪","😂","🤡","👀","💀"];
 S.talk=[];
-function talkFor(p){
+const open=new Set();
+function talkFor(p,rr){
   const key=p.side+"/"+p.id,all=S.talk.filter(t=>t.post===key).sort((x,y)=>(x.at||0)-(y.at||0));
   const reacts=EMOJI.map(em=>{const who=all.filter(t=>t.emoji===em),mine=who.some(t=>t.from===S.me);
-    return`<button type="button" data-react="${esc(key)}" data-em="${em}" aria-pressed="${mine}" aria-label="React ${em}">${em}${who.length?`<small>${who.length}</small>`:""}</button>`}).join("");
-  const cm=all.filter(t=>t.text).map(t=>`<div class="cmt ${t.from}"><b>${esc(S.players[t.from].name)}</b> ${esc(t.text)}${t.from===S.me?` <button type="button" data-untalk="${esc(t.id)}" aria-label="Delete comment">×</button>`:""}</div>`).join("");
-  return`<div class="talk"><div class="reacts">${S.me?reacts:""}</div>${cm}${S.me?`<form class="say" data-say="${esc(key)}"><input maxlength="140" placeholder="Talk trash…" aria-label="Comment"><button class="ghost" type="submit">Send</button></form>`:""}</div>`;
+    return`<button type="button" data-react="${esc(key)}" data-em="${em}" aria-pressed="${mine}" aria-label="React ${em}${who.length?", "+who.length:""}">${em}${who.length?`<small>${who.length}</small>`:""}</button>`}).join("");
+  const cm=all.filter(t=>t.text);
+  const list=cm.map(t=>`<div class="cmt ${t.from}"><b>${esc(S.players[t.from].name)}</b> ${esc(t.text)}${t.from===S.me?` <button type="button" data-untalk="${esc(t.id)}" aria-label="Delete comment">×</button>`:""}</div>`).join("");
+  const isOpen=open.has(key);
+  return`<div class="talk">${list}${S.me&&isOpen?`<form class="say" data-say="${esc(key)}"><input maxlength="140" placeholder="Talk trash…" aria-label="Comment"><button class="ghost" type="submit">Send</button></form>`:""}
+    <div class="pf"><div class="reacts">${S.me?reacts:""}</div><div class="pa">${S.me?`<button type="button" class="link" data-reply="${esc(key)}">${isOpen?"Close":cm.length?"Reply":"Comment"}</button>`:""}${rr||""}</div></div></div>`;
 }
 async function talkNotify(key,what){
   const side=key.split("/")[0];if(side===S.me)return;
   const p=S.posts.find(x=>x.side+"/"+x.id===key);
   notify(`${S.players[S.me].name} ${what}`,p?`On your post: ${p.text.slice(0,80)}`:"",`talk`);
 }
+/* ---------- Tabs ---------- */
+const TABS=["duel","stats","records","coach","profile"];
+function showTab(){
+  const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"duel";
+  document.querySelectorAll(".view").forEach(v=>v.hidden=v.dataset.view!==t);
+  document.querySelector(".controls").hidden=!(t==="duel"||t==="stats");
+  document.querySelectorAll("#tabs a").forEach(a=>a.dataset.tab===t?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  if(t==="duel")window.dispatchEvent(new Event("resize"));
+}
+window.addEventListener("hashchange",()=>{showTab();window.scrollTo(0,0)});
+showTab();
+function renderCoachTab(){
+  const ws=Object.keys(S.coach||{}).sort().reverse();
+  $("coach-e").hidden=!!ws.length||!$("coach-live").hidden;
+  $("coach-list").innerHTML=ws.map(w=>{const c=S.coach[w],r=S.weeks[w],nm=r?r.names:{a:S.players.a.name,b:S.players.b.name},one=k=>`<div><b style="color:var(--${k==="a"?"ion":"plasma"})">${esc(nm[k])}</b><span>Trained: ${esc(c[k]&&c[k].trained)}</span><span>Skipped: ${esc(c[k]&&c[k].neglected)}</span><span>Tip: ${esc(c[k]&&c[k].tip)}</span></div>`;
+    return`<article class="cweek coach"><h3>Week ${iso8601Week(w)}${r&&winnerOf(r)?" · "+esc(r.names[winnerOf(r)])+" won":""}</h3><div class="hl">${esc(c.headline)}</div><div class="who">${one("a")}${one("b")}</div></article>`}).join("");
+}
+$("coach-now").onclick=async()=>{
+  const r=weekResult(monday(today));if(!r){toast("Post a workout this week first.");return}
+  const b=$("coach-now"),box=$("coach-live");b.disabled=true;box.hidden=false;$("coach-e").hidden=true;
+  box.innerHTML=`<span class="lbl">This week so far</span><p class="empty">The coach is writing…</p>`;
+  let c=null;try{const token=await firebase.auth().currentUser.getIdToken();const res=await fetch("/api/coach",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({week:weekSummary(r)})});if(res.ok)c=await res.json()}catch(e){}
+  b.disabled=false;
+  if(!c){box.innerHTML=`<span class="lbl">This week so far</span><p class="empty">The coach couldn't write a report right now. Try again in a minute.</p>`;return}
+  const one=k=>`<div><b style="color:var(--${k==="a"?"ion":"plasma"})">${esc(r.names[k])}</b><span>Trained: ${esc(c[k].trained)}</span><span>Skipped: ${esc(c[k].neglected)}</span><span>Tip: ${esc(c[k].tip)}</span></div>`;
+  box.innerHTML=`<span class="lbl">This week so far</span><div class="hl">${esc(c.headline)}</div><div class="who">${one("a")}${one("b")}</div>`;
+};
 let editing=null;
 function editor(id,i,e){
   const n=(k,l,v,st)=>`<label class="field"><span class="lbl">${l}</span><input id="ed-${k}" type="number" inputmode="decimal" min="0" step="${st}" value="${v??""}"></label>`;
@@ -609,10 +693,11 @@ function editor(id,i,e){
 }
 function chip(e,p,id,i,own){
   if(own&&editing===id+":"+i)return editor(id,i,e);
-  const r=calcEntry(e,p),d=e.kind==="lift"?`${e.sets}x${e.reps}${+e.load?" "+e.load+"kg":""}`:`${e.min} min`;
-  const mach=e.kind==="cardio"&&(e.machine||e.level||e.watts)?` (${[e.machine,e.level!=null?"level "+e.level:"",e.watts?"≈"+e.watts+" W":""].filter(Boolean).join(", ")})`:"";
-  const txt=`${esc(e.act)}${esc(mach)} ${esc(d)} · ${fmt(r.kcal)} kcal${e.fixed?" (set by you)":e.kcal?" (as shown)":""}`;
-  return own?`<button type="button" class="chip fix" data-ed="${esc(id)}:${i}" aria-label="Correct ${esc(e.act)}">${txt} <span aria-hidden="true">✎</span></button>`:`<span class="chip">${txt}</span>`;
+  const r=calcEntry(e,p),d=e.kind==="lift"?(e.secs?`${e.sets>1?e.sets+" × ":""}${Math.round(e.secs/(e.sets||1))} s`:`${e.sets} × ${e.reps}${+e.load?" · "+fmt(+e.load,e.load%1?1:0)+" kg":""}`):`${fmt(e.min)} min${e.km?" · "+fmt(e.km,e.km<10?2:1)+" km":""}`;
+  const mach=e.kind==="cardio"?[e.machine,e.level!=null?"level "+e.level:"",e.watts?e.watts+" W":""].filter(Boolean).join(" · "):"";
+  const src=e.fixed?"set by you":e.kcal?"from display":"";
+  const inner=`<span class="rn">${esc(e.act)}<small>${esc(d)}${mach?" · "+esc(mach):""}${src?" · "+src:""}</small></span><span class="rk">${fmt(r.kcal)}<small>kcal</small></span>`;
+  return own?`<button type="button" class="row fix" data-ed="${esc(id)}:${i}" aria-label="Correct ${esc(e.act)}">${inner}<span class="pen" aria-hidden="true">✎</span></button>`:`<div class="row">${inner}</div>`;
 }
 function iso8601Week(s){const d=parse(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
 function weekResult(w){
@@ -677,7 +762,11 @@ function closeWinner(){
 function renderWinners(){
   const list=Object.values(S.weeks).sort((x,y)=>x.monday<y.monday?1:-1);
   const c=s=>list.filter(r=>winnerOf(r)===s).length;
-  $("tally").textContent=`${S.players.a.name} ${c("a")} : ${c("b")} ${S.players.b.name}`;
+  $("tally").textContent=`Titles ${S.players.a.name} ${c("a")} : ${c("b")} ${S.players.b.name}`;
+  const lw=list[0];
+  if(lw){const w=winnerOf(lw);$("lw-l").textContent=`Week ${iso8601Week(lw.monday)} winner`;$("lw-n").textContent=w?lw.names[w]:"Draw";$("lw-n").style.color=w?`var(--${w==="a"?"ion":"plasma"})`:"";$("lw-s").textContent=`${kc(lw.a.kcal)} vs ${kc(lw.b.kcal)} kcal`;$("lastwk").dataset.w=lw.monday}
+  else{$("lw-l").textContent="Last week";$("lw-n").textContent="No winner yet";$("lw-s").textContent="The first winner is announced Sunday at 20:00"}
+  renderCoachTab();
   $("pe").hidden=!!list.length;
   $("past").innerHTML=list.map(r=>`<li><button data-w="${esc(r.monday)}"><span>Week ${iso8601Week(r.monday)}: <strong>${esc(winnerOf(r)?r.names[winnerOf(r)]:"Draw")}</strong></span><span>${kc(r.a.kcal)} : ${kc(r.b.kcal)} kcal</span></button></li>`).join("");
 }
@@ -742,18 +831,23 @@ function render(){
   $("fe").hidden=!!items.length;$("fe").textContent=S.date===today&&S.period==="day"?"Nobody has posted today. Go first.":"No posts for this period.";
   const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".say");
   if(!typing)$("feed").innerHTML=items.slice(0,80).map(p=>{
-    const pl=S.players[p.side],r=p.recovery||{},tm=new Date(p.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),chips=(p.items||[]).map((e,i)=>chip(e,pl,p.id,i,p.side===S.me));
-    if(r.protein!=null)chips.push(`<span class="chip">${esc(r.protein)} g protein</span>`);
-    if(r.sleep!=null)chips.push(`<span class="chip">${esc(r.sleep)} h sleep</span>`);
-    (p.unread||[]).forEach(u=>chips.push(`<span class="chip miss">Not counted: ${esc(u)}</span>`));
-    const own=p.side===S.me,old=p.reader!=="ai";
-    const notes=p.reader==="ai"?(p.items||[]).filter(e=>e.note).map(e=>`<small class="note">${esc(e.act)}: ${esc(e.note)}</small>`).join(""):"";
-    if(old)chips.push(`<span class="chip miss">Read by the simple reader, so the numbers may be off.</span>`);
-    if(own&&!old)chips.push(`<button class="ghost reread" type="button" data-rr="${esc(p.id)}" ${rereading.has(p.id)?"disabled":""}>${rereading.has(p.id)?"Reading…":"Re-read"}</button>`);
-    if(old&&own)chips.push(`<button class="ghost reread" type="button" data-rr="${esc(p.id)}" ${rereading.has(p.id)?"disabled":""}>${rereading.has(p.id)?"Reading…":"Re-read with AI"}</button>`);
-    if(p.searched)chips.push(`<span class="chip">Checked online</span>`);
-    chips.push(notes);
-    return`<li class="post"><span class="sw" style="background:var(--${p.side==="a"?"ion":"plasma"})"></span><div style="min-width:0"><span class="by">${esc(pl.name)}<time>${S.period==="day"?"":esc(p.date)+" "}${tm}</time></span><p>${esc(p.text)}</p>${p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?`<img class="shot" src="${p.photo}" alt="Photo of the machine display" loading="lazy">`:""}<div class="chips">${chips.join("")}</div>${talkFor(p)}</div>${p.side===S.me?`<button data-del="${esc(p.id)}" aria-label="Delete post">&#215;</button>`:"<span></span>"}</li>`}).join("");
+    const pl=S.players[p.side],own=p.side===S.me,old=p.reader!=="ai",r=p.recovery||{},tm=new Date(p.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    const rows=(p.items||[]).map((e,i)=>chip(e,pl,p.id,i,own));
+    const extra=[];if(r.protein!=null)extra.push(esc(r.protein)+" g protein");if(r.sleep!=null)extra.push(esc(r.sleep)+" h sleep");
+    const warn=[...(p.unread||[]).map(u=>"Not counted: "+esc(u)),...(old?["Read by the simple reader, so the numbers may be off"]:[])];
+    const notes=p.reader==="ai"?(p.items||[]).filter(e=>e.note).map(e=>esc(e.note)):[];
+    const total=(p.items||[]).reduce((t,e)=>t+calcEntry(e,pl).kcal,0);
+    const pic=p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?`<button type="button" class="thumb" data-zoom="${esc(p.id)}" aria-label="Show the photo bigger"><img src="${p.photo}" alt="Photo of the machine display" loading="lazy"></button>`:"";
+    const rr=own?`<button type="button" class="link" data-rr="${esc(p.id)}" ${rereading.has(p.id)?"disabled":""}>${rereading.has(p.id)?"Reading…":old?"Re-read with AI":"Re-read"}</button>`:"";
+    return`<li class="post ${p.side}">
+      <div class="ph"><span class="av">${esc((pl.name||"?")[0])}</span><span class="by">${esc(pl.name)}</span><time>${S.period==="day"?"":esc(p.date.slice(5))+" · "}${tm}</time><span class="tot">${fmt(total)} kcal</span>${own?`<button type="button" class="x" data-del="${esc(p.id)}" aria-label="Delete post">&#215;</button>`:""}</div>
+      <div class="pbody">${pic}<p class="ptxt">${esc(p.text)}</p></div>
+      <div class="rows">${rows.join("")}</div>
+      ${extra.length||p.searched?`<div class="meta">${[...extra,p.searched?"Checked online":""].filter(Boolean).join(" · ")}</div>`:""}
+      ${notes.length?`<div class="notes">${notes.join("<br>")}</div>`:""}
+      ${warn.length?`<div class="warn">${warn.join("<br>")}</div>`:""}
+      ${talkFor(p,rr)}
+    </li>`}).join("");
   setPressed($("period"),"p",S.period);
   $("who").innerHTML=`<span style="padding:9px 14px">${S.me?"Signed in as <strong>"+esc(S.players[S.me].name)+"</strong>":"Signing in"}</span>${S.me?'<button id="out" type="button">Log out</button>':""}`;
   $("txt").disabled=!S.me;
@@ -819,6 +913,10 @@ $("feed").addEventListener("click",e=>{
   const ed=e.target.closest("[data-ed]");if(ed){editing=ed.dataset.ed;render();const x=document.querySelector(".edit input");if(x)x.focus();return}
   if(e.target.closest("[data-ec]")){editing=null;render()}
 });
+$("feed").addEventListener("click",e=>{
+  const rp=e.target.closest("[data-reply]");if(rp){const k=rp.dataset.reply;open.has(k)?open.delete(k):open.add(k);render();const i=document.querySelector(`[data-say="${CSS.escape(k)}"] input`);if(i)i.focus();return}
+  const z=e.target.closest("[data-zoom]");if(z){const p=S.posts.find(x=>x.id===z.dataset.zoom);if(p&&p.photo){$("zoom-img").src=p.photo;$("zoom").hidden=false;$("zoom-x").focus()}}
+});
 $("feed").addEventListener("click",async e=>{
   const r=e.target.closest("[data-react]");
   if(r){const key=r.dataset.react,em=r.dataset.em,mine=S.talk.find(t=>t.post===key&&t.emoji===em&&t.from===S.me);
@@ -828,7 +926,7 @@ $("feed").addEventListener("click",async e=>{
 $("feed").addEventListener("submit",async e=>{
   const sy=e.target.closest("[data-say]");
   if(sy){e.preventDefault();const inp=sy.querySelector("input"),text=inp.value.trim().slice(0,140);if(!text)return;
-    try{await db.collection("talk").add({post:sy.dataset.say,from:S.me,text,at:Date.now()});inp.value="";talkNotify(sy.dataset.say,"said: "+text)}catch(x){writeErr(x)}return}
+    try{await db.collection("talk").add({post:sy.dataset.say,from:S.me,text,at:Date.now()});inp.value="";inp.blur();open.delete(sy.dataset.say);render();talkNotify(sy.dataset.say,"said: "+text)}catch(x){writeErr(x)}return}
 });
 $("feed").addEventListener("submit",async e=>{
   const f=e.target.closest("[data-ef]");if(!f)return;e.preventDefault();
@@ -852,10 +950,11 @@ $("rrall").onclick=async()=>{
   for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++}
   $("rrall").disabled=false;toast(done===todo.length?(done===1?"Post re-read by the AI":`All ${done} posts re-read by the AI`):`${done} of ${todo.length} re-read. Try the rest again later.`);render();
 };
+$("lastwk").addEventListener("click",e=>{if(e.target.closest("button"))return;const w=$("lastwk").dataset.w;if(w&&S.weeks[w])openWinner(S.weeks[w],false)});
 $("pv").onclick=()=>{const r=weekResult(monday(today));if(r)openWinner(r,true);else toast("Post a workout this week first.")};
 $("past").onclick=e=>{const b=e.target.closest("[data-w]");if(b&&S.weeks[b.dataset.w])openWinner(S.weeks[b.dataset.w],false)};
 $("fin-x").onclick=closeWinner;
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeWinner()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("zoom").hidden)$("zoom").click();else closeWinner()}});
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&matchMedia("(hover:hover)").matches){
   document.querySelectorAll(".tilt").forEach(el=>{
     el.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(1100px) rotateX(${-y*2.6}deg) rotateY(${x*2.6}deg)`});
@@ -981,7 +1080,7 @@ function startData(){
     render();settle();
   },fail));
   db.collection("talk").onSnapshot(s=>{S.talk=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
-  db.collection("coach").onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.coach=o},()=>{});
+  db.collection("coach").onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.coach=o;renderCoachTab()},()=>{});
   notifState();
   db.collection("weeks").onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.weekDocs=o;sync();ok(s,"weeks");render();settle()},fail);
 }
