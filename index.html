@@ -48,6 +48,15 @@ button,input,select{font:inherit;color:inherit}
 .score .streak.risk{color:var(--dim)}
 .score .skip{font:400 .68rem/1.35 var(--mono);color:var(--dim);max-width:24ch}
 .score.b .skip{margin-left:auto}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.days button{display:grid;gap:3px;justify-items:center;padding:8px 2px;background:var(--deck);border:1px solid var(--line);color:var(--dim);cursor:pointer;min-width:0;font:inherit}
+.days button b{font:700 1.05rem var(--display);color:var(--text)}
+.days button small{font:400 .62rem var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.days button i{display:flex;gap:2px;align-items:flex-end;height:18px}
+.days button i span{width:6px;min-height:2px;background:var(--ion)}.days button i span+span{background:var(--plasma)}
+.days button[aria-pressed=true]{border-color:var(--me);background:var(--deck-2);color:var(--text)}
+.days button.today b{color:var(--me)}
+.days button:disabled{opacity:.35;cursor:default}
 .tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none;position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--void);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
 .tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:none;padding:12px 14px;color:var(--dim);text-decoration:none;font:600 .95rem var(--display);letter-spacing:.04em;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -247,6 +256,7 @@ textarea:focus{border-color:var(--me)}
     </div>
   </div>
   <div class="view" data-view="duel">
+    <div class="days" id="days" role="group" aria-label="Pick a day"></div>
     <section class="panel lastwk" id="lastwk"><div class="lw-main"><span class="lbl" id="lw-l">Last week</span><b id="lw-n">No winner yet</b><span class="lw-s" id="lw-s"></span></div><div class="lw-side"><span class="tally" id="tally"></span><button class="ghost" id="pv" type="button">Preview this week</button></div></section>
     <section class="panel">
       <div class="head"><h2>What did you do today?</h2><div class="seg" id="who" role="group" aria-label="Posting as"></div></div>
@@ -290,7 +300,7 @@ textarea:focus{border-color:var(--me)}
   <div class="fin-stage" id="fin-stage"></div>
   <div class="fin-in">
     <div class="fin-top"><span class="lbl" id="fin-w"></span><h2 id="fin-n"></h2><span class="lbl" id="fin-s"></span></div>
-    <div class="fin-bot"><div class="fin-score"><span id="fin-a" style="color:var(--ion)"></span><span id="fin-b" style="color:var(--plasma)"></span></div><div class="fin-cats" id="fin-c"></div><div class="coach" id="fin-coach"></div><button class="go" id="fin-x" type="button">Close</button></div>
+    <div class="fin-bot"><div class="fin-score"><span id="fin-a" style="color:var(--ion)"></span><span id="fin-b" style="color:var(--plasma)"></span></div><div class="fin-cats" id="fin-c"></div><button class="go" id="fin-x" type="button">Close</button></div>
   </div>
 </div>
 <div class="login" id="login">
@@ -669,12 +679,23 @@ function showTab(){
 }
 window.addEventListener("hashchange",()=>{showTab();window.scrollTo(0,0)});
 showTab();
+const coachTried=new Set();
 function renderCoachTab(){
+  const due=Object.keys(S.weeks||{}).filter(w=>!(S.coach||{})[w]&&!coachTried.has(w)).sort().reverse()[0];
+  if(due&&S.me&&location.hash==="#coach"&&loaded.has("weeks")){coachTried.add(due);writeCoach(due)}
   const ws=Object.keys(S.coach||{}).sort().reverse();
   $("coach-e").hidden=!!ws.length||!$("coach-live").hidden;
   $("coach-list").innerHTML=ws.map(w=>{const c=S.coach[w],r=S.weeks[w],nm=r?r.names:{a:S.players.a.name,b:S.players.b.name},one=k=>`<div><b style="color:var(--${k==="a"?"ion":"plasma"})">${esc(nm[k])}</b><span>Trained: ${esc(c[k]&&c[k].trained)}</span><span>Skipped: ${esc(c[k]&&c[k].neglected)}</span><span>Tip: ${esc(c[k]&&c[k].tip)}</span></div>`;
     return`<article class="cweek coach"><h3>Week ${iso8601Week(w)}${r&&winnerOf(r)?" · "+esc(r.names[winnerOf(r)])+" won":""}</h3><div class="hl">${esc(c.headline)}</div><div class="who">${one("a")}${one("b")}</div></article>`}).join("");
 }
+async function writeCoach(w){
+  const r=S.weeks[w];if(!r)return;
+  try{const token=await firebase.auth().currentUser.getIdToken();
+    const res=await fetch("/api/coach",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({week:weekSummary(r)})});
+    if(res.ok)await db.doc("coach/"+w).set(await res.json());
+  }catch(e){}
+}
+window.addEventListener("hashchange",()=>{if(location.hash==="#coach")renderCoachTab()});
 $("coach-now").onclick=async()=>{
   const r=weekResult(monday(today));if(!r){toast("Post a workout this week first.");return}
   const b=$("coach-now"),box=$("coach-live");b.disabled=true;box.hidden=false;$("coach-e").hidden=true;
@@ -718,14 +739,13 @@ function openWinner(r,preview){
   $("fin-s").textContent=preview?"Preview of the week so far. The real result goes out Sunday at 20:00.":win?"Winner of the week":"Nobody takes the title this week";
   $("fin-a").textContent=`${nm.a} ${kc(r.a.kcal)} kcal`;$("fin-b").textContent=`${kc(r.b.kcal)} kcal ${nm.b}`;
   const cat=(t,k,u,d)=>{const w=r.a[k]===r.b[k]?null:r.a[k]>r.b[k]?"a":"b";return`<div><span class="lbl">${t}</span><b style="color:var(--${w==="a"?"ion":w==="b"?"plasma":"text"})">${w?esc(nm[w]):"Even"}</b><small>${fmt(r.a[k],d)} vs ${fmt(r.b[k],d)} ${u}</small></div>`};
-  showCoach(r,preview);
   $("fin-c").innerHTML=cat("Active time","min","min",0)+cat("Est. muscle","gain","g",1)+cat("Hard sets","hard","",1);
   f.hidden=false;finOpen={r,preview};
   $("fin-stage").appendChild($("gl"));
   Arena.finale(win||"tie");Arena.update(r.a,r.b);
   $("fin-x").focus();
 }
-S.coach={};const coachMem={};
+S.coach={};
 function weekSummary(r){
   const w=r.monday,out={week:`Week ${iso8601Week(w)}`,winner:winnerOf(r)?r.names[winnerOf(r)]:"draw"};
   ["a","b"].forEach(k=>{const pl=S.players[k],acts={};
@@ -734,23 +754,6 @@ function weekSummary(r){
     out[k]={name:r.names[k],kcal:Math.round(r[k].kcal||sum.kcal),days_trained:new Set(S.posts.filter(p=>p.side===k&&monday(p.date)===w).map(p=>p.date)).size,activities:acts,hard_sets_per_muscle:ms};
   });
   return out;
-}
-function paintCoach(c,r){
-  if(!c){$("fin-coach").innerHTML=`<span class="lbl">Coach</span><p class="empty">The coach couldn't write this week's report right now.</p>`;return}
-  const one=k=>`<div><b style="color:var(--${k==="a"?"ion":"plasma"})">${esc(r.names[k])}</b><span>Trained: ${esc(c[k].trained)}</span><span>Skipped: ${esc(c[k].neglected)}</span><span>Tip: ${esc(c[k].tip)}</span></div>`;
-  $("fin-coach").innerHTML=`<span class="lbl">Coach's report</span><div class="hl">${esc(c.headline)}</div><div class="who">${one("a")}${one("b")}</div>`;
-}
-async function showCoach(r,preview){
-  const key=r.monday+(preview?":"+Math.round(r.a.kcal)+":"+Math.round(r.b.kcal):"");
-  const have=!preview&&S.coach[r.monday]||coachMem[key];if(have){paintCoach(have,r);return}
-  $("fin-coach").innerHTML=`<span class="lbl">Coach's report</span><p class="empty">The coach is writing this week's report…</p>`;
-  let c=null;
-  try{const token=await firebase.auth().currentUser.getIdToken();
-    const res=await fetch("/api/coach",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({week:weekSummary(r)})});
-    if(res.ok)c=await res.json();
-  }catch(e){}
-  if(c){coachMem[key]=c;if(!preview)db.doc("coach/"+r.monday).set(c).catch(()=>{})}
-  if(finOpen&&finOpen.r.monday===r.monday)paintCoach(c,r);
 }
 function closeWinner(){
   if(!finOpen)return;
@@ -820,6 +823,9 @@ function render(){
   $("verdict").textContent=v;
   $("vs").innerHTML=vsRow("Active kcal",A.kcal,B.kcal,x=>fmt(x))+vsRow("Est. muscle",A.gain,B.gain,x=>fmt(x,1)+" g")+vsRow("Hard sets",A.hard,B.hard,x=>fmt(x,1))+vsRow("Volume",A.vol,B.vol,x=>x>=1000?fmt(x/1000,1)+" t":fmt(x)+" kg")+vsRow("Active time",A.min,B.min,x=>fmt(x)+" min");
   $("ms").innerHTML=Object.keys(SHARE).map(m=>vsRow(LABEL[m],A.muscles[m]||0,B.muscles[m]||0,x=>fmt(x,1))).join("");
+  // Day picker on the duel tab
+  {const w0=monday(S.date),ds=[...Array(7)].map((_,i)=>addDays(w0,i)),kv=ds.map(k=>[(ra[k]||{}).kcal||0,(rb[k]||{}).kcal||0]),mx=Math.max(1,...kv.flat());
+   $("days").innerHTML=ds.map((k,i)=>`<button type="button" data-day="${k}" class="${k===today?"today":""}" aria-pressed="${S.period==="day"&&k===S.date}" ${k>today?"disabled":""} aria-label="${parse(k).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}: ${kc(kv[i][0])} versus ${kc(kv[i][1])} kcal"><small>${parse(k).toLocaleDateString("en-GB",{weekday:"short"})}</small><b>${parse(k).getDate()}</b><i><span style="height:${kv[i][0]/mx*100}%"></span><span style="height:${kv[i][1]/mx*100}%"></span></i></button>`).join("")}
   // Week chart
   const w=monday(S.date),ks=[...Array(7)].map((_,i)=>addDays(w,i)),vals=ks.map(k=>[(ra[k]||{}).kcal||0,(rb[k]||{}).kcal||0]),top=Math.max(1,...vals.flat());
   $("wk").innerHTML=ks.map((k,i)=>`<button data-d="${k}" class="${k===S.date?"on":""}" aria-label="${k}: ${kc(vals[i][0])} versus ${kc(vals[i][1])} kcal"><div class="plot"><i class="a" style="height:${vals[i][0]/top*100}%"></i><i class="b" style="height:${vals[i][1]/top*100}%"></i></div><span class="lbl" style="text-align:center">${parse(k).toLocaleDateString("en-GB",{weekday:"short"})}</span></button>`).join("");
@@ -867,6 +873,7 @@ function writeErr(e){toast(e&&e.code==="permission-denied"?"You can only change 
 $("period").onclick=e=>{const b=e.target.closest("button");if(b){S.period=b.dataset.p;render()}};
 function step(d){S.date=addDays(S.date,S.period==="week"?7*d:d);if(S.date>today)S.date=today;render()}
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("days").onclick=e=>{const b=e.target.closest("[data-day]");if(b&&!b.disabled){S.date=b.dataset.day;S.period="day";render()}};
 $("wk").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.d<=today){S.date=b.dataset.d;S.period="day";render()}};
 $("txt").addEventListener("input",hint);
 $("txt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&matchMedia("(hover:hover)").matches){e.preventDefault();$("f").requestSubmit()}});
