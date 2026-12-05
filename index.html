@@ -239,7 +239,7 @@ textarea:focus{border-color:var(--me)}
   <div class="view" data-view="duel">
   <section class="arena" aria-label="Head-to-head 3D view of both athletes">
     <canvas id="gl" aria-hidden="true"></canvas>
-    <div class="verdict"><p id="verdict"></p><span class="lbl hint">Drag to rotate. Glow shows the last 7 days.</span></div>
+    <div class="verdict"><p id="verdict"></p><span class="lbl hint">Drag to rotate. Brighter muscles were trained harder.</span></div>
     <div class="score a"><span class="name" id="na"></span><span class="streak" id="sta"></span><span class="pts" id="sa">0</span><span class="unit">kcal burned</span><span class="skip" id="ska"></span></div>
     <div class="score b"><span class="name" id="nb"></span><span class="streak" id="stb"></span><span class="pts" id="sb">0</span><span class="unit">kcal burned</span><span class="skip" id="skb"></span></div>
     <div class="tug"><div class="bar"><span id="tug" style="width:50%"></span></div></div>
@@ -742,7 +742,7 @@ function openWinner(r,preview){
   $("fin-c").innerHTML=cat("Active time","min","min",0)+cat("Est. muscle","gain","g",1)+cat("Hard sets","hard","",1);
   f.hidden=false;finOpen={r,preview};
   $("fin-stage").appendChild($("gl"));
-  Arena.finale(win||"tie");Arena.update(r.a,r.b);
+  Arena.finale(win||"tie");Arena.update(r.a,r.b,16);
   $("fin-x").focus();
 }
 S.coach={};
@@ -809,9 +809,10 @@ function render(){
   $("na").textContent=pa.name;$("nb").textContent=pb.name;$("sa").textContent=kc(sa);$("sb").textContent=kc(sb);
   $("tug").style.width=(tot?sa/tot*100:50)+"%";
   [["a","sta"],["b","stb"]].forEach(([k,id])=>{const t=streak(k);$(id).textContent=t.n?`🔥 ${t.n} day${t.n===1?"":"s"}${t.risk?", post today to keep it":""}`:"No streak yet";$(id).className="streak"+(t.risk||!t.n?" risk":"")});
-  const keep7=k=>k>addDays(S.date,-7)&&k<=S.date,A7=sumRange(ra,keep7),B7=sumRange(rb,keep7);
-  const skipped=M=>{const miss=Object.keys(SHARE).filter(m=>(M.muscles[m]||0)<.5).map(m=>LABEL[m]);return !M.kcal||!miss.length?"":miss.length>6?"Barely trained this week":"Skipped this week: "+miss.join(", ")};
-  $("ska").textContent=skipped(A7);$("skb").textContent=skipped(B7);
+  /* The glow shows only the selected day (or week, or all time), never earlier days. */
+  const when=S.period==="day"?(S.date===today?"today":"that day"):S.period==="week"?"this week":"so far";
+  const skipped=M=>{const miss=Object.keys(SHARE).filter(m=>(M.muscles[m]||0)<.5).map(m=>LABEL[m]);return !M.kcal||!miss.length?"":miss.length>6?"Barely trained "+when:"Not trained "+when+": "+miss.join(", ")};
+  $("ska").textContent=skipped(A);$("skb").textContent=skipped(B);
   $("dl").textContent=rangeLabel();$("scope").textContent=rangeLabel();
   const off=S.period==="all";$("prev").disabled=off;$("next").disabled=off;$("prev").style.opacity=$("next").style.opacity=off?.35:1;
   let v;
@@ -859,7 +860,7 @@ function render(){
   $("txt").disabled=!S.me;
   document.documentElement.style.setProperty("--me",`var(--${S.me==="a"?"ion":"plasma"})`);
   renderProfiles();renderWinners();hint();
-  if(!finOpen)Arena.update({muscles:A7.muscles,kcal:A.kcal},{muscles:B7.muscles,kcal:B.kcal});
+  if(!finOpen)Arena.update(A,B,S.period==="day"?6:S.period==="week"?16:40);
   renderRecords();
 }
 function renderProfiles(){
@@ -1041,8 +1042,9 @@ const Arena=(function(){
   function kick(){if(!raf)raf=requestAnimationFrame(frame)}
   document.addEventListener("visibilitychange",kick);
   new ResizeObserver(size).observe(canvas);size();
-  return{update(A,B){
-    const top=Math.max(4,...Object.values(A.muscles),...Object.values(B.muscles));
+  return{update(A,B,full){
+    /* Full glow at this many hard sets on a muscle: 6 for a day, 16 for a week. Zero sets means no glow at all. */
+    const top=full||6;
     [["a",A],["b",B]].forEach(([s,d])=>{P[s].target={};for(const m in SHARE)P[s].target[m]=Math.min(1,(d.muscles[m]||0)/top);P[s].k=fin===s?10:Math.min(10,Math.ceil(d.kcal/120))});
     kick();
   },finale(mode){
