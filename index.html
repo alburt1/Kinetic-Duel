@@ -347,7 +347,7 @@ const LIFTS={
 /* met: easy, solid, all-out. Remaining keys: equivalent hard sets per 30 minutes. */
 const CARDIO={
  "Running":{met:[7,9.8,12.3],quads:.8,calves:1,glutes:.5},"Walking":{met:[3,3.8,5]},
- "Cycling":{met:[5.8,8,10.8],quads:1.5,glutes:.6},"Swimming":{met:[5.8,8,9.8],back:1,shoulders:.8},
+ "Cross trainer":{met:[5,7,9.5],quads:1,glutes:.8,hams:.5,calves:.4},"Cycling":{met:[5.8,8,10.8],quads:1.5,glutes:.6},"Swimming":{met:[5.8,8,9.8],back:1,shoulders:.8},
  "Rowing machine":{met:[4.8,7,8.5],back:1.2,quads:.8,biceps:.3,forearms:.5},"Hiking":{met:[5.3,6,7.8],quads:.6,glutes:.6,calves:.6},
  "Football":{met:[5.5,7,10],quads:.8,calves:.8},"Basketball":{met:[4.5,6.5,8],calves:.8,quads:.5},
  "Tennis":{met:[5,7.3,8],shoulders:.3,calves:.5,forearms:.3},"Boxing":{met:[5.5,7.8,12.8],shoulders:1,core:.5,forearms:.2},
@@ -427,7 +427,7 @@ const ALIAS=[
  [/rowing|roeien|geroeid/,"Rowing machine"],[/\brows?\b/,"Barbell row"],[/overhead|shoulder press|\bohp\b|schouderpers/,"Overhead press"],[/(dumb+[ae]l+s?|\bdbs?)\s*(bench|chest)?\s*press|chest press|borstpers/,"Bench press"],[/lateral/,"Lateral raise"],
  [/leg.?press/,"Leg press"],[/leg.?curl/,"Leg curl"],[/leg.?raise/,"Hanging leg raise"],[/reverse.?wrist|omgekeerde.?pols/,"Reverse wrist curl"],[/wrist.?curls?|pols.?curl|onderarm/,"Wrist curl"],[/hammer/,"Hammer curl"],[/reverse.?curls?/,"Reverse curl"],[/farmer|boerenwandeling/,"Farmer's carry"],[/curls?\b/,"Biceps curl"],[/tricep/,"Triceps extension"],[/squats?|hurk/,"Squat"],[/lunges?/,"Lunges"],
  [/\brdl\b|romanian/,"Romanian deadlift"],[/deadlift/,"Deadlift"],[/hip.?thrust/,"Hip thrust"],[/calf|calves|kuit/,"Calf raise"],[/crunch|sit.?ups?|buikspier/,"Crunches"],[/side.?plank|zijplank/,"Side plank"],[/plank/,"Plank"],[/wall.?sit|muurzit/,"Wall sit"],
- [/\b(ran|run|running|jog\w*|gelopen|lopen|loop)\b/,"Running"],[/walk|wandel/,"Walking"],[/cycl|\bbike|biked|fiets/,"Cycling"],[/swim|swam|zwem|gezwommen/,"Swimming"],[/hike|hiking/,"Hiking"],
+ [/\b(ran|run|running|jog\w*|gelopen|lopen|loop)\b/,"Running"],[/walk|wandel/,"Walking"],[/cross.?trainer|crosstrainer|elliptical|ellipti/,"Cross trainer"],[/cycl|\bbike|biked|fiets/,"Cycling"],[/swim|swam|zwem|gezwommen/,"Swimming"],[/hike|hiking/,"Hiking"],
  [/football|soccer|voetbal/,"Football"],[/basket/,"Basketball"],[/tennis/,"Tennis"],[/\bbox/,"Boxing"],[/climb|klim|boulder/,"Climbing"],[/hiit/,"HIIT"],[/jump.?rope|touwspring/,"Jump rope"],[/danc|dans/,"Dancing"],[/yoga/,"Yoga"]
 ];
 const KM_MIN={Running:5.5,Walking:12,Cycling:3,Hiking:12,Swimming:25};
@@ -458,7 +458,8 @@ function readLocal(text){
       if(!min&&/half (an )?(hour|uur)/.test(l))min=30;
       if(!min&&/\b(an?|een|one) (hour|uur)\b/.test(l))min=60;
       if(!min&&(m=l.match(/(\d+(?:[.,]\d+)?)\s*km/))&&KM_MIN[act])min=Math.round(dec(m[1])*KM_MIN[act]);
-      items.push({kind:"cardio",act,min:min||30,effort,...(cal?{kcal:Math.round(dec(cal[1]))}:{})});
+      const lvl=l.match(/(?:level|lvl|niveau|resistance|weerstand)\s*(\d+)/);
+      items.push({kind:"cardio",act,min:min||30,effort:lvl&&+lvl[1]>=14?2:effort,...(lvl?{level:lvl[1]}:{}),...(lvl&&+lvl[1]>=14&&CARDIO[act]?{muscles:Object.fromEntries(Object.entries(CARDIO[act]).filter(([k])=>SHARE[k]).map(([k,v])=>[k,Math.min(2,v*2)]))}:{}),...(cal?{kcal:Math.round(dec(cal[1]))}:{})});
     }
   });
   return{items,recovery,unread};
@@ -832,7 +833,7 @@ function render(){
   $("wk").innerHTML=ks.map((k,i)=>`<button data-d="${k}" class="${k===S.date?"on":""}" aria-label="${k}: ${kc(vals[i][0])} versus ${kc(vals[i][1])} kcal"><div class="plot"><i class="a" style="height:${vals[i][0]/top*100}%"></i><i class="b" style="height:${vals[i][1]/top*100}%"></i></div><span class="lbl" style="text-align:center">${parse(k).toLocaleDateString("en-GB",{weekday:"short"})}</span></button>`).join("");
   // Feed
   const items=S.posts.filter(p=>keep(p.date)).sort((x,y)=>(y.at||0)-(x.at||0));
-  const wk0=monday(today),mine=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===wk0&&(p.v||0)<3))).length;
+  const wk0=monday(today),mine=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===wk0&&(p.v||0)<4))).length;
   $("rrall").hidden=!mine;if(!$("rrall").disabled)$("rrall").textContent=`Recalculate my ${mine} post${mine===1?"":"s"} with the fixed calories`;
   $("fc").textContent=S.period==="day"&&S.date===today?"Clears at midnight":items.length+(items.length===1?" post":" posts");
   $("fe").hidden=!!items.length;$("fe").textContent=S.date===today&&S.period==="day"?"Nobody has posted today. Go first.":"No posts for this period.";
@@ -887,7 +888,7 @@ $("f").addEventListener("submit",async ev=>{
     const read=await understand(text,false,photo&&photo.ai);
     if(!read){toast("The AI couldn't read the photo right now ("+aiWhy+"). Your post wasn't saved, so try again in a minute.")}
     else{
-      const doc={side:S.me,date:today,at:Date.now(),text:text||"Photo of the display",...read,v:3};
+      const doc={side:S.me,date:today,at:Date.now(),text:text||"Photo of the display",...read,v:4};
       if(photo)doc.photo=photo.keep;
       const bMe=weekKcal(S.me),bThem=weekKcal(S.me==="a"?"b":"a");
       await db.doc("athletes/"+S.uid).collection("posts").add(doc);
@@ -914,7 +915,7 @@ async function reread(id){
   rereading.add(id);render();
   const r=await understand(p.text,true,p.photo);
   let ok=false;
-  if(r&&r.reader==="ai"){try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items:r.items,recovery:r.recovery,unread:r.unread,reader:"ai",searched:r.searched,v:3});ok=true}catch(x){writeErr(x)}}
+  if(r&&r.reader==="ai"){try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items:r.items,recovery:r.recovery,unread:r.unread,reader:"ai",searched:r.searched,v:4});ok=true}catch(x){writeErr(x)}}
   rereading.delete(id);render();return ok;
 }
 $("feed").addEventListener("click",e=>{
@@ -944,7 +945,7 @@ $("feed").addEventListener("submit",async e=>{
   if(it.kind==="lift"){if(v("sets")>0)it.sets=Math.round(v("sets"));if(v("reps")>0)it.reps=Math.round(v("reps"));if(v("load")!=null)it.load=v("load");delete it.secs}
   else{if(v("min")>0)it.min=v("min");if(v("km")>0)it.km=v("km");else delete it.km}
   const kc=v("kcal");if(kc>0){it.kcal=Math.round(kc);it.fixed=true}else{delete it.kcal;delete it.fixed}
-  try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items,v:3});editing=null;toast("Corrected")}catch(x){writeErr(x)}
+  try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items,v:4});editing=null;toast("Corrected")}catch(x){writeErr(x)}
 });
 $("feed").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rr]");if(!b)return;
@@ -952,7 +953,7 @@ $("feed").addEventListener("click",async e=>{
 });
 let autoRan=false;
 $("rrall").onclick=async()=>{
-  const thisWeek=monday(today),todo=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===thisWeek&&(p.v||0)<3))).map(p=>p.id);
+  const thisWeek=monday(today),todo=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===thisWeek&&(p.v||0)<4))).map(p=>p.id);
   if(!todo.length||$("rrall").disabled)return;
   let done=0;$("rrall").disabled=true;
   for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++}

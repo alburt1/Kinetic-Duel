@@ -34,6 +34,8 @@ Cardio, sport or cardio machine:
 - met is the Compendium MET value for this activity at this intensity.
 - When a machine and level, damper, incline or speed are given, look up that machine, estimate the average power in watts at that setting for this person, and pick a met that matches.
 - Convert distance to a realistic duration when no time is given.
+- CROSS TRAINER / ELLIPTICAL: count it as leg work. Muscles: quads, glutes, hams and calves only. Add arms, chest, back or shoulders only if the message says they pushed and pulled the moving handles.
+- RESISTANCE LEVEL on any machine (cross trainer, bike, stair climber, rower damper): judge the level against that machine's range (look it up; cross trainers often go to 20, 25 or 32). In the top third of the range the work is heavy: effort 2, and the main leg muscles get 1.5 to 2 hard-set equivalents per 30 minutes. Mid range: effort 1, about 1. Low: effort 0, about 0.5. Say the level and how hard it is in the note.
 
 muscles uses only these keys: ${MUSCLES}. Weights: 1 for primary movers, 0.3 to 0.6 for secondary. Grip-heavy work loads forearms: wrist curls, reverse wrist curls and farmer's carries 1, hammer curls and reverse curls 0.8, dead hangs and climbing 1, deadlifts, rows, pull-ups and hammer curls 0.3 to 0.5. Cardio: hard-set equivalents per 30 minutes from 0 to 2, leaving out muscles barely loaded.
 CALORIES: when the message or a photo states the calories burned for an activity ("350 kcal", "cal 412" on a display, "burned 300"), put that exact number in that item's kcal. Never change, round or second-guess a stated number. Otherwise set kcal to null and the app calculates it.
