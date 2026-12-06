@@ -188,6 +188,7 @@ textarea:focus{border-color:var(--me)}
 .chip.fix{color:var(--text);cursor:pointer;text-align:left;min-height:32px}
 .chip.fix span{color:var(--dim)}
 .edit{width:100%;display:grid;gap:10px;padding:12px;border:1px solid var(--me);background:var(--void)}
+.edit select{width:100%}
 .note{display:block;width:100%;color:var(--dim);font-size:.8rem;line-height:1.35}
 .reread{min-height:34px;padding:4px 10px;font-size:.82rem}
 #rrall{justify-self:start}
@@ -710,8 +711,11 @@ $("coach-now").onclick=async()=>{
 let editing=null;
 function editor(id,i,e){
   const n=(k,l,v,st)=>`<label class="field"><span class="lbl">${l}</span><input id="ed-${k}" type="number" inputmode="decimal" min="0" step="${st}" value="${v??""}"></label>`;
-  const f=e.kind==="lift"?n("sets","Sets",e.sets,1)+n("reps","Reps per set",e.reps,1)+n("load","Weight (kg)",e.load||0,.5):n("min","Minutes",e.min,1)+n("km","Distance (km)",e.km,.01);
-  return`<form class="edit" data-ef="${esc(id)}:${i}"><b>${esc(e.act)}</b><div class="grid">${f}${n("kcal","Calories (empty = calculate)",e.kcal,1)}</div><div class="send"><button class="go" type="submit">Save</button><button class="ghost" type="button" data-ec="1">Cancel</button></div></form>`;
+  const t=(k,l,v)=>`<label class="field"><span class="lbl">${l}</span><input id="ed-${k}" type="text" inputmode="decimal" maxlength="12" value="${esc(v??"")}"></label>`;
+  const ef=[0,1,2].includes(e.effort)?e.effort:1;
+  const eff=`<label class="field"><span class="lbl">Effort</span><select id="ed-eff">${["Easy","Normal","All out"].map((x,j)=>`<option value="${j}" ${j===ef?"selected":""}>${x}</option>`).join("")}</select></label>`;
+  const f=e.kind==="lift"?n("sets","Sets",e.sets,1)+n("reps","Reps per set",e.reps,1)+n("load","Weight (kg)",e.load||0,.5):n("min","Minutes",e.min,1)+n("km","Distance (km)",e.km,.01)+t("level","Level",e.level)+n("watts","Average watts",e.watts,1);
+  return`<form class="edit" data-ef="${esc(id)}:${i}"><b>${esc(e.act)}${e.machine?" · "+esc(e.machine):""}</b><div class="grid">${f}${eff}${n("kcal","Calories (empty = calculate)",e.kcal,1)}</div><div class="send"><button class="go" type="submit">Save</button><button class="ghost" type="button" data-ec="1">Cancel</button></div></form>`;
 }
 function chip(e,p,id,i,own){
   if(own&&editing===id+":"+i)return editor(id,i,e);
@@ -943,7 +947,19 @@ $("feed").addEventListener("submit",async e=>{
   const v=k=>{const el=document.getElementById("ed-"+k);return el&&el.value!==""?+el.value:null};
   const items=(p.items||[]).map(x=>({...x})),it=items[+i];if(!it)return;
   if(it.kind==="lift"){if(v("sets")>0)it.sets=Math.round(v("sets"));if(v("reps")>0)it.reps=Math.round(v("reps"));if(v("load")!=null)it.load=v("load");delete it.secs}
-  else{if(v("min")>0)it.min=v("min");if(v("km")>0)it.km=v("km");else delete it.km}
+  else{if(v("min")>0)it.min=v("min");if(v("km")>0)it.km=v("km");else delete it.km;if(v("watts")>0)it.watts=Math.round(v("watts"));else delete it.watts}
+  const effEl=document.getElementById("ed-eff"),newEff=effEl?+effEl.value:1,effChanged=newEff!==([0,1,2].includes(it.effort)?it.effort:1);it.effort=newEff;
+  /* A new level: ask the AI what that level means on this machine, so effort and leg load follow it. */
+  const lvEl=document.getElementById("ed-level"),newLvl=lvEl?lvEl.value.trim():null;
+  if(it.kind==="cardio"&&newLvl!==null&&newLvl!==String(it.level??"")){
+    if(newLvl){it.level=newLvl;
+      const btn=f.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Checking level…";
+      const r=await understand(`${it.act}${it.machine?" on the "+it.machine:""}, ${it.min} min${it.km?", "+it.km+" km":""}, level ${newLvl}`,true);
+      const g=r&&r.reader==="ai"&&r.items.find(x=>x.kind==="cardio");
+      if(g){if(g.met)it.met=g.met;if(g.muscles)it.muscles=g.muscles;if(!effChanged)it.effort=g.effort;if(g.note)it.note=g.note;if(g.machine&&!it.machine)it.machine=g.machine}
+      else{const hi=+newLvl>=14;if(!effChanged)it.effort=hi?2:1;const base=CARDIO[it.act];if(base){const m={};for(const k in base)if(SHARE[k])m[k]=Math.min(2,base[k]*(hi?2:1));it.muscles=m}}
+    }else delete it.level;
+  }
   const kc=v("kcal");if(kc>0){it.kcal=Math.round(kc);it.fixed=true}else{delete it.kcal;delete it.fixed}
   try{await db.doc("athletes/"+S.uid+"/posts/"+id).update({items,v:4});editing=null;toast("Corrected")}catch(x){writeErr(x)}
 });
