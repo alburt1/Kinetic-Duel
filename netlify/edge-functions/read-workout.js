@@ -2,7 +2,7 @@
 // Runs as a Netlify Edge Function, which may wait up to 40 seconds for an answer (normal functions stop at 10).
 const FIREBASE_KEY = "AIzaSyASxuf6NA4Fk2REzZk6L00QzCkvNaVgvoM";
 const PLAYERS = ["siebe.kineticduel@example.com", "alburt.kineticduel@example.com"];
-const MUSCLES = "chest, back, shoulders, biceps, triceps, core, glutes, quads, hams, calves";
+const MUSCLES = "chest, back, shoulders, biceps, triceps, forearms, core, glutes, quads, hams, calves";
 
 export const config = { path: "/api/read-workout" };
 
@@ -35,10 +35,11 @@ Cardio, sport or cardio machine:
 - When a machine and level, damper, incline or speed are given, look up that machine, estimate the average power in watts at that setting for this person, and pick a met that matches.
 - Convert distance to a realistic duration when no time is given.
 
-muscles uses only these keys: ${MUSCLES}. Weights: 1 for primary movers, 0.3 to 0.6 for secondary. Cardio: hard-set equivalents per 30 minutes from 0 to 2, leaving out muscles barely loaded.
+muscles uses only these keys: ${MUSCLES}. Weights: 1 for primary movers, 0.3 to 0.6 for secondary. Grip-heavy work loads forearms: wrist curls, reverse wrist curls and farmer's carries 1, hammer curls and reverse curls 0.8, dead hangs and climbing 1, deadlifts, rows, pull-ups and hammer curls 0.3 to 0.5. Cardio: hard-set equivalents per 30 minutes from 0 to 2, leaving out muscles barely loaded.
 CALORIES: when the message or a photo states the calories burned for an activity ("350 kcal", "cal 412" on a display, "burned 300"), put that exact number in that item's kcal. Never change, round or second-guess a stated number. Otherwise set kcal to null and the app calculates it.
 Effort: 0 easy, 1 normal (default), 2 all-out. Only use 0 or 2 when the message clearly says so.
 PHOTOS: a photo of a cardio machine's display or console may be attached. Read every number on it (time, distance, pace, average watts, level, resistance, incline, speed, strokes or steps per minute, heart rate, calories) and the brand and model printed on the machine. Use them as the facts for that session, together with the text. Prefer the display's time, distance and average watts over guesses. Copy the display's calories exactly into kcal, and say in the note what the display showed. Displays often use 7-segment digits with dots, colons or gaps between digits as separators: reps, step counts and calories are always whole numbers, so a reading like "17.1" or "1.71" on a counter means 171. Only time (mm:ss), distance, pace and speed can have decimals. Count every digit carefully and double-check each number against the others on the display before answering. If the photo shows something else, like a weight stack or a workout log, read what you can. If the photo is unreadable, say so in "unread".
+Every exercise gets at least one muscle, even small ones like wrist or grip work.
 If a name is unclear or mixed up, like "lateral bench press", choose the most likely real exercise from the equipment and numbers and say so in the note.
 Never invent activities. Casual chat goes in no list.`;
 

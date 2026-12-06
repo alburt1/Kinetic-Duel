@@ -26,7 +26,7 @@ Cardio or sport item:
 - met is the Compendium of Physical Activities MET value for this activity at the stated effort.
 - Convert distance to a realistic duration when no time is given.
 
-muscles uses only these keys: chest, back, shoulders, biceps, triceps, core, glutes, quads, hams, calves.
+muscles uses only these keys: chest, back, shoulders, biceps, triceps, forearms, core, glutes, quads, hams, calves.
 For weights use 1 for primary movers and 0.3 to 0.6 for secondary. For cardio use hard-set equivalents per 30 minutes, from 0 to 2, and omit muscles barely loaded.
 
 Effort: 0 easy, 1 normal (default), 2 all-out.
