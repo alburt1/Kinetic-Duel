@@ -523,7 +523,7 @@ async function askAI(url,text,ms,image){
     const r=await fetch(url,{method:"POST",signal:ctrl.signal,headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({text,kg:me.kg,cm:me.cm,image:image?image.split(",")[1]:undefined})});
     if(r.ok)return{ok:true,data:{...cleanAI(await r.json()),reader:"ai"}};
     const j=await r.json().catch(()=>({})),why=j.error||"";
-    return{ok:false,why:r.status===404?"not found":/GEMINI_API_KEY/.test(why)?"the GEMINI_API_KEY is missing in Netlify":r.status===401?"your login couldn't be checked":j.details?"Gemini said "+j.details.join(", "):"error "+r.status};
+    return{ok:false,why:r.status===404?"not found":r.status===429?"the free daily AI limit is used up; it resets at 9:00":/GEMINI_API_KEY/.test(why)?"the GEMINI_API_KEY is missing in Netlify":r.status===401?"your login couldn't be checked":j.details?"Gemini said "+j.details.join(", "):"error "+r.status};
   }catch(e){return{ok:false,why:e.name==="AbortError"?"no answer in time":"the site couldn't reach the AI"}}
   finally{clearTimeout(t)}
 }
@@ -783,7 +783,7 @@ function renderWinners(){
 const loaded=new Set(),tried=new Set();
 function settle(){
   /* Recalculate this player's outdated posts by itself the first time the data is in, so nobody has to tap anything. */
-  if(!autoRan&&S.me&&db&&loaded.has("p:"+S.me)){autoRan=true;setTimeout(()=>$("rrall").click(),800)}
+  if(!autoRan&&S.me&&db&&loaded.has("p:"+S.me)){autoRan="busy";setTimeout(async()=>{await $("rrall").onclick();autoRan=true},800)}
   if(!S.demo&&!(loaded.has("duel")&&loaded.has("weeks")&&Object.keys(S.postsBy).length===[S.holder.a,S.holder.b].filter(Boolean).length&&[S.holder.a,S.holder.b].filter(Boolean).every(u=>loaded.has("p:"+u))))return;
   const now=Date.now(),mons=[...new Set(S.posts.map(p=>monday(p.date)))];
   let changed=false;
@@ -839,8 +839,8 @@ function render(){
   $("wk").innerHTML=ks.map((k,i)=>`<button data-d="${k}" class="${k===S.date?"on":""}" aria-label="${k}: ${kc(vals[i][0])} versus ${kc(vals[i][1])} kcal"><div class="plot"><i class="a" style="height:${vals[i][0]/top*100}%"></i><i class="b" style="height:${vals[i][1]/top*100}%"></i></div><span class="lbl" style="text-align:center">${parse(k).toLocaleDateString("en-GB",{weekday:"short"})}</span></button>`).join("");
   // Feed
   const items=S.posts.filter(p=>keep(p.date)).sort((x,y)=>(y.at||0)-(x.at||0));
-  const wk0=monday(today),mine=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===wk0&&(p.v||0)<4))).length;
-  $("rrall").hidden=!mine;if(!$("rrall").disabled)$("rrall").textContent=`Recalculate my ${mine} post${mine===1?"":"s"} with the fixed calories`;
+  const mine=S.posts.filter(p=>p.side===S.me&&p.reader!=="ai").length;
+  $("rrall").hidden=!mine;if(!$("rrall").disabled)$("rrall").textContent=`Let the AI read my ${mine} post${mine===1?"":"s"} it couldn't read`;
   $("fc").textContent=S.period==="day"&&S.date===today?"Clears at midnight":items.length+(items.length===1?" post":" posts");
   $("fe").hidden=!!items.length;$("fe").textContent=S.date===today&&S.period==="day"?"Nobody has posted today. Go first.":"No posts for this period.";
   const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".say");
@@ -971,10 +971,10 @@ $("feed").addEventListener("click",async e=>{
 });
 let autoRan=false;
 $("rrall").onclick=async()=>{
-  const thisWeek=monday(today),todo=S.posts.filter(p=>p.side===S.me&&(p.reader!=="ai"||(monday(p.date)===thisWeek&&(p.v||0)<4))).map(p=>p.id);
+  const todo=S.posts.filter(p=>p.side===S.me&&p.reader!=="ai").sort((x,y)=>(y.at||0)-(x.at||0)).map(p=>p.id).slice(0,autoRan==="busy"?3:50);
   if(!todo.length||$("rrall").disabled)return;
   let done=0;$("rrall").disabled=true;
-  for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++}
+  for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++;else if(/daily/.test(aiWhy))break}
   $("rrall").disabled=false;toast(done===todo.length?(done===1?"Post re-read by the AI":`All ${done} posts re-read by the AI`):`${done} of ${todo.length} re-read. Try the rest again later.`);render();
 };
 $("lastwk").addEventListener("click",e=>{if(e.target.closest("button"))return;const w=$("lastwk").dataset.w;if(w&&S.weeks[w])openWinner(S.weeks[w],false)});
