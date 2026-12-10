@@ -160,6 +160,7 @@ textarea{width:100%;min-height:92px;resize:vertical;background:var(--void);borde
 textarea:focus{border-color:var(--me)}
 .send{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .send .lbl{min-width:0;flex:1 1 180px;text-transform:none;letter-spacing:0}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
 .photo{display:inline-flex;align-items:center;cursor:pointer;font-size:.9rem}
 .photo input{position:absolute;width:1px;height:1px;opacity:0}
 .photo:focus-within{outline:2px solid var(--text);outline-offset:2px}
@@ -265,7 +266,7 @@ textarea:focus{border-color:var(--me)}
         <label class="lbl" for="txt">Write it like a message. Name gym machines and their level for better numbers</label>
         <textarea id="txt" maxlength="600" placeholder="bench 4x8 at 70kg all out, 20 min on the Concept2 rower damper 6, plank 1 min, 140g protein, slept 8 hours"></textarea>
         <div class="pics" id="pics" hidden></div>
-        <div class="send"><label class="ghost photo" for="pic"><input id="pic" type="file" accept="image/*" capture="environment">Add photo of the display</label><span class="lbl" id="read" aria-live="polite"></span><button class="go" id="post" type="submit">Post</button></div>
+        <div class="send"><span class="photos"><label class="ghost photo" for="pic"><input id="pic" type="file" accept="image/*" capture="environment">Take photo</label><label class="ghost photo" for="gal"><input id="gal" type="file" accept="image/*">From gallery</label></span><span class="lbl" id="read" aria-live="polite"></span><button class="go" id="post" type="submit">Post</button></div>
       </form>
       <div class="head"><h3>Feed</h3><span class="lbl" id="fc"></span></div>
       <button class="ghost" id="rrall" type="button" hidden></button>
@@ -506,13 +507,14 @@ function cleanAI(o){
 let aiWhy="";
 let photo=null;
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("bad image"))};im.src=u})}
-$("pic").addEventListener("change",async e=>{
+async function pickPhoto(e){
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{photo={ai:await shrink(f,1600,.85),keep:await shrink(f,1024,.75)};
     $("pics").hidden=false;$("pics").innerHTML=`<img src="${photo.keep}" alt="Photo of the machine display"><button type="button" id="unpic">Remove photo</button>`;
     $("read").textContent="The AI will read the numbers on the display.";
   }catch(x){toast("That photo couldn't be opened. Try a JPG or PNG.")}
-});
+}
+$("pic").addEventListener("change",pickPhoto);$("gal").addEventListener("change",pickPhoto);
 $("pics").addEventListener("click",e=>{if(e.target.id==="unpic"){photo=null;$("pics").hidden=true;$("pics").innerHTML="";hint()}});
 async function askAI(url,text,ms,image){
   const token=await firebase.auth().currentUser.getIdToken(),me=S.players[S.me]||{};
