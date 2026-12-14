@@ -82,14 +82,14 @@ export default async req => {
   // The answer must start within 40 seconds, so all attempts share a 36-second budget.
   const deadline = Date.now() + 36000, errors = [], env = Netlify.env.get("GEMINI_MODEL");
   const list = image
-    ? ["gemini-3.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]
+    ? ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"]
     : ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest"];
   const models = [...new Set([env, ...list].filter(Boolean))];
   let limited = 0;
   for (const model of models) {
     const left = deadline - Date.now();
     if (left < 2500) { errors.push("out of time"); break; }
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), Math.min(left, image ? 16000 : 12000));
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), Math.min(left, models.indexOf(model) === 0 ? 18000 : 10000));
     try {
       const req = { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: image ? [{ text: ask + "\nA photo of the machine display is attached." }, { inlineData: { mimeType: "image/jpeg", data: image } }] : [{ text: ask }] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } };
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {

@@ -509,7 +509,7 @@ let photo=null;
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("bad image"))};im.src=u})}
 async function pickPhoto(e){
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{photo={ai:await shrink(f,1600,.85),keep:await shrink(f,1024,.75)};
+  try{photo={ai:await shrink(f,1280,.8),keep:await shrink(f,1024,.75)};
     $("pics").hidden=false;$("pics").innerHTML=`<img src="${photo.keep}" alt="Photo of the machine display"><button type="button" id="unpic">Remove photo</button>`;
     $("read").textContent="The AI will read the numbers on the display.";
   }catch(x){toast("That photo couldn't be opened. Try a JPG or PNG.")}
@@ -848,7 +848,7 @@ function render(){
     const pl=S.players[p.side],own=p.side===S.me,old=p.reader!=="ai",r=p.recovery||{},tm=new Date(p.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
     const rows=(p.items||[]).map((e,i)=>chip(e,pl,p.id,i,own));
     const extra=[];if(r.protein!=null)extra.push(esc(r.protein)+" g protein");if(r.sleep!=null)extra.push(esc(r.sleep)+" h sleep");
-    const warn=[...(p.unread||[]).map(u=>"Not counted: "+esc(u)),...(old?["Read by the simple reader, so the numbers may be off"]:[])];
+    const warn=[...(p.unread||[]).map(u=>"Not counted: "+esc(u)),...(p.reader==="pending"?["Waiting for the AI to read the photo. It retries by itself"]:old?["Read by the simple reader, so the numbers may be off"]:[])];
     const notes=p.reader==="ai"?(p.items||[]).filter(e=>e.note).map(e=>esc(e.note)):[];
     const total=(p.items||[]).reduce((t,e)=>t+calcEntry(e,pl).kcal,0);
     const pic=p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?`<button type="button" class="thumb" data-zoom="${esc(p.id)}" aria-label="Show the photo bigger"><img src="${p.photo}" alt="Photo of the machine display" loading="lazy"></button>`:"";
@@ -891,9 +891,9 @@ $("f").addEventListener("submit",async ev=>{
   const text=$("txt").value.trim();if((!text&&!photo)||posting||!S.me)return;
   posting=true;const b=$("post");b.disabled=true;b.textContent="Reading";const slow=setTimeout(()=>{b.textContent="Looking it up"},6000);
   try{
-    const read=await understand(text,false,photo&&photo.ai);
-    if(!read){toast("The AI couldn't read the photo right now ("+aiWhy+"). Your post wasn't saved, so try again in a minute.")}
-    else{
+    let read=await understand(text,false,photo&&photo.ai);
+    if(!read){read={...readLocal(text),reader:"pending"};toast("Posted. The AI couldn't read the photo yet ("+aiWhy+"), so it keeps trying by itself.")}
+    {
       const doc={side:S.me,date:today,at:Date.now(),text:text||"Photo of the display",...read,v:4};
       if(photo)doc.photo=photo.keep;
       const bMe=weekKcal(S.me),bThem=weekKcal(S.me==="a"?"b":"a");
@@ -969,12 +969,18 @@ $("feed").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rr]");if(!b)return;
   toast(await reread(b.dataset.rr)?"Re-read by the AI":"The AI couldn't read it right now ("+aiWhy+"). Try again in a minute.");
 });
-let autoRan=false;
+let autoRan=false,limitUntil=0;
+setInterval(async()=>{
+  if(!S.me||!db||document.hidden||Date.now()<limitUntil||rereading.size||posting)return;
+  const p=S.posts.filter(x=>x.side===S.me&&x.reader!=="ai").sort((x,y)=>(y.at||0)-(x.at||0))[0];if(!p)return;
+  if(await reread(p.id))toast("The AI read your "+(p.photo?"photo":"post")+" from "+new Date(p.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
+  else if(/daily/.test(aiWhy))limitUntil=Date.now()+30*60*1000;
+},90000);
 $("rrall").onclick=async()=>{
   const todo=S.posts.filter(p=>p.side===S.me&&p.reader!=="ai").sort((x,y)=>(y.at||0)-(x.at||0)).map(p=>p.id).slice(0,autoRan==="busy"?3:50);
   if(!todo.length||$("rrall").disabled)return;
   let done=0;$("rrall").disabled=true;
-  for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++;else if(/daily/.test(aiWhy))break}
+  for(const id of todo){$("rrall").textContent=`Re-reading ${done+1} of ${todo.length}…`;if(await reread(id))done++;else if(/daily/.test(aiWhy)){limitUntil=Date.now()+30*60*1000;break}}
   $("rrall").disabled=false;toast(done===todo.length?(done===1?"Post re-read by the AI":`All ${done} posts re-read by the AI`):`${done} of ${todo.length} re-read. Try the rest again later.`);render();
 };
 $("lastwk").addEventListener("click",e=>{if(e.target.closest("button"))return;const w=$("lastwk").dataset.w;if(w&&S.weeks[w])openWinner(S.weeks[w],false)});
