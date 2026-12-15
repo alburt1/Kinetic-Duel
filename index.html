@@ -236,7 +236,7 @@ textarea:focus{border-color:var(--me)}
   </header>
   <div class="notice" id="notice" hidden></div>
   <nav class="tabs" id="tabs" aria-label="Sections">
-    <a href="#duel" data-tab="duel">Duel</a><a href="#stats" data-tab="stats">Stats</a><a href="#records" data-tab="records">Records</a><a href="#coach" data-tab="coach">Coach</a><a href="#profile" data-tab="profile">Profile</a>
+    <a href="#duel" data-tab="duel">Duel</a><a href="#stats" data-tab="stats">Stats</a><a href="#coach" data-tab="coach">Coach</a><a href="#profile" data-tab="profile">Profile</a>
   </nav>
   <div class="view" data-view="duel">
   <section class="arena" aria-label="Head-to-head 3D view of both athletes">
@@ -277,9 +277,6 @@ textarea:focus{border-color:var(--me)}
     <section class="panel tilt"><div class="head"><h2>Head to head</h2><span class="lbl" id="scope"></span></div><div class="vs" id="vs"></div></section>
     <section class="panel"><div class="head"><h2>This week</h2><span class="lbl">Most calories wins. Announced Sunday 20:00</span></div><div class="wk" id="wk"></div></section>
     <section class="panel tilt"><div class="head"><h2>Muscle load</h2><span class="lbl">Hard sets per muscle</span></div><div class="vs" id="ms"></div></section>
-  </div>
-  <div class="view" data-view="records">
-    <section class="panel tilt"><div class="head"><h2>Records</h2><span class="lbl">Best ever, head to head</span></div><div class="recs" id="recs"></div><p class="empty" id="recs-e">Records appear once you post weights, holds or cardio.</p></section>
   </div>
   <div class="view vgrid" data-view="coach">
     <section class="panel"><div class="head"><h2>Coach</h2><button class="ghost" id="coach-now" type="button">Report on this week so far</button></div><div id="coach-live" class="coach" hidden></div><div id="coach-list" class="clist"></div><p class="empty" id="coach-e">The coach writes a report for every finished week. Tap the button for one on this week so far.</p></section>
@@ -592,13 +589,6 @@ function recordsOf(side,skip){
 }
 const recVal=r=>r.unit==="min/km"?`${Math.floor(r.val)}:${String(Math.round(r.val%1*60)).padStart(2,"0")} /km`:r.unit==="km"?fmt(r.val,2)+" km":fmt(r.val,r.unit==="kg"&&r.val%1?1:0)+" "+r.unit;
 const better=(x,y)=>!y||(x.lower?x.val<y.val:x.val>y.val);
-function renderRecords(){
-  const A=recordsOf("a"),B=recordsOf("b"),keys=[...new Set([...Object.keys(A),...Object.keys(B)])];
-  keys.sort((x,y)=>Math.max((A[y]||{}).at||0,(B[y]||{}).at||0)-Math.max((A[x]||{}).at||0,(B[x]||{}).at||0));
-  $("recs-e").hidden=!!keys.length;
-  $("recs").innerHTML=keys.slice(0,18).map(k=>{const a=A[k],b=B[k],r=a||b,wa=a&&better(a,b),wb=b&&better(b,a)&&!(a&&a.val===b.val);
-    return`<div class="rec"><div>${esc(r.label)}<small>${esc(r.metric)}</small></div><span class="v ${wa?"top a":""}">${a?recVal(a):"–"}</span><span class="v r ${wb?"top b":""}">${b?recVal(b):"–"}</span></div>`}).join("");
-}
 /* Which records a post broke, compared with everything before it. */
 function recordNews(p){
   const side=p.side,other=side==="a"?"b":"a",mineBefore=recordsOf(side,p.id),theirs=recordsOf(other),now=recordsOf(side),msgs=[];
@@ -673,7 +663,7 @@ async function talkNotify(key,what){
   notify(`${S.players[S.me].name} ${what}`,p?`On your post: ${p.text.slice(0,80)}`:"",`talk`);
 }
 /* ---------- Tabs ---------- */
-const TABS=["duel","stats","records","coach","profile"];
+const TABS=["duel","stats","coach","profile"];
 function showTab(){
   const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"duel";
   document.querySelectorAll(".view").forEach(v=>v.hidden=v.dataset.view!==t);
@@ -868,7 +858,6 @@ function render(){
   document.documentElement.style.setProperty("--me",`var(--${S.me==="a"?"ion":"plasma"})`);
   renderProfiles();renderWinners();hint();
   if(!finOpen)Arena.update(A,B,S.period==="day"?6:S.period==="week"?16:40);
-  renderRecords();
 }
 function renderProfiles(){
   const f=$("prof");if(f.contains(document.activeElement))return;
