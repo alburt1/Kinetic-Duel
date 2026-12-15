@@ -44,6 +44,8 @@ button,input,select{font:inherit;color:inherit}
 .score{position:absolute;bottom:62px;display:grid;gap:0;pointer-events:none;max-width:44%;min-width:0}
 .score.a{left:22px}.score.b{right:22px;text-align:right}
 .score .name{font:700 clamp(1rem,2.4vw,1.5rem)/1.2 var(--display);overflow-wrap:anywhere}
+.shield{display:inline-block;width:.85em;height:1em;vertical-align:-.1em;margin-left:.3em;filter:drop-shadow(0 0 4px rgba(255,200,80,.55))}
+.score.b .shield{margin-left:0;margin-right:.3em}
 .score .streak{font:600 .78rem/1.4 var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
 .score .streak.risk{color:var(--dim)}
 .score .skip{font:400 .68rem/1.35 var(--mono);color:var(--dim);max-width:24ch}
@@ -561,6 +563,9 @@ function vsRow(label,a,b,fn,invertNone){
 }
 function setPressed(box,attr,val){box.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[attr]===val))}
 /* Streak: days in a row with at least one post. Today still counts as "at risk" until something is posted. */
+/* Small gold shield: the reigning champion, last finished week's winner. */
+const SHIELD=`<svg class="shield" viewBox="0 0 20 24" role="img" aria-label="Last week's champion"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#b07a12"/></linearGradient></defs><path d="M10 1 2 4v7c0 6 3.6 10 8 12 4.4-2 8-6 8-12V4z" fill="url(#gold)" stroke="#7a5208" stroke-width="1"/><path d="M10 4.5 5 6.4v4.8c0 3.7 2.2 6.4 5 7.8z" fill="#fff6d0" opacity=".35"/></svg>`;
+function champion(){const w=Object.keys(S.weeks||{}).sort().pop();return w?winnerOf(S.weeks[w]):null}
 function streak(side){
   const days=new Set(S.posts.filter(p=>p.side===side).map(p=>p.date));
   let d=days.has(today)?today:addDays(today,-1),n=0;
@@ -764,7 +769,7 @@ function renderWinners(){
   const c=s=>list.filter(r=>winnerOf(r)===s).length;
   $("tally").textContent=`Titles ${S.players.a.name} ${c("a")} : ${c("b")} ${S.players.b.name}`;
   const lw=list[0];
-  if(lw){const w=winnerOf(lw);$("lw-l").textContent=`Week ${iso8601Week(lw.monday)} winner`;$("lw-n").textContent=w?lw.names[w]:"Draw";$("lw-n").style.color=w?`var(--${w==="a"?"ion":"plasma"})`:"";$("lw-s").textContent=`${kc(lw.a.kcal)} vs ${kc(lw.b.kcal)} kcal`;$("lastwk").dataset.w=lw.monday}
+  if(lw){const w=winnerOf(lw);$("lw-l").textContent=`Week ${iso8601Week(lw.monday)} winner`;$("lw-n").innerHTML=w?esc(lw.names[w])+SHIELD:"Draw";$("lw-n").style.color=w?`var(--${w==="a"?"ion":"plasma"})`:"";$("lw-s").textContent=`${kc(lw.a.kcal)} vs ${kc(lw.b.kcal)} kcal`;$("lastwk").dataset.w=lw.monday}
   else{$("lw-l").textContent="Last week";$("lw-n").textContent="No winner yet";$("lw-s").textContent="The first winner is announced Sunday at 20:00"}
   renderCoachTab();
   $("pe").hidden=!!list.length;
@@ -803,7 +808,8 @@ function hint(){
 function render(){
   const {a:pa,b:pb}=S.players, ra=analyse("a",S.entries,pa,S.days), rb=analyse("b",S.entries,pb,S.days), keep=keepFn(), A=sumRange(ra,keep), B=sumRange(rb,keep);
   const sa=Math.round(A.kcal),sb=Math.round(B.kcal),tot=sa+sb;
-  $("na").textContent=pa.name;$("nb").textContent=pb.name;$("sa").textContent=kc(sa);$("sb").textContent=kc(sb);
+  const ch=champion();
+  $("na").innerHTML=esc(pa.name)+(ch==="a"?SHIELD:"");$("nb").innerHTML=(ch==="b"?SHIELD:"")+esc(pb.name);$("sa").textContent=kc(sa);$("sb").textContent=kc(sb);
   $("tug").style.width=(tot?sa/tot*100:50)+"%";
   [["a","sta"],["b","stb"]].forEach(([k,id])=>{const t=streak(k);$(id).textContent=t.n?`🔥 ${t.n} day${t.n===1?"":"s"}${t.risk?", post today to keep it":""}`:"No streak yet";$(id).className="streak"+(t.risk||!t.n?" risk":"")});
   /* The glow shows only the selected day (or week, or all time), never earlier days. */
